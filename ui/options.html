@@ -120,7 +120,7 @@
     <div class="flex wrap tags"><button class="btn sm" data-app="obsidian.exe">＋ Obsidian</button><button class="btn sm" data-app="notepad.exe">＋ 记事本</button><button class="btn sm" data-app id="recent-editor" hidden></button></div>
     <small>这里填写进程文件名，用逗号或换行分开。</small>
    </div>
-   <div class="switch-item"><div><label for="chatBubbles">微信聊天气泡取词</label><p>微信未提供选中范围时，在本机比对当前消息的文字和高亮位置。不保存画面，不读取剪贴板。无法定位时可按快捷键手动粘贴。</p></div><input type="checkbox" class="toggle" id="chatBubbles"></div>
+   <div class="switch-item"><div><label for="chatBubbles">微信聊天气泡取词</label><p>优先按当前消息和高亮位置取词。无法定位时，尝试用 Windows 在本机识别单行高亮文字，首次发送前须核对。不保存画面，不读取剪贴板。</p></div><input type="checkbox" class="toggle" id="chatBubbles"></div>
    <div class="field"><label for="pausedApps">暂停划词的应用</label><textarea id="pausedApps" rows="2" spellcheck="false" placeholder="每行一个应用的进程名"></textarea>
     <small>删除并保存即可恢复。SuperMemo、可识别的密码管理器与密码框始终跳过。</small>
    </div>

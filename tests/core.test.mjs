@@ -1,11 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {settingsFrom,actionMap,baseInfo,validConfig,requestMessages,limitedContext,cutNear,initial,excerpt} from '../ui/shared.js';
+import {settingsFrom,actionMap,baseInfo,validConfig,requestMessages,needsConfirmation,limitedContext,cutNear,initial,excerpt} from '../ui/shared.js';
 import {freshNote} from '../ui/data.js';
 import {concepts} from '../ui/relation.js';
 import {offlineSeed,simulate} from '../ui/sample.js';
 
 const note={term:'协方差',action:'explain',source:{app:'private.exe',title:'secretTitle',url:'https://private.example'},context:{paragraph:'协方差为零并不意味着独立。',before:'之前',after:'之后',parent:'父概念',other:'不应发送'},turns:[]};
+test('local OCR requires confirmation even with direct sending enabled',()=>{
+  const messages=[{role:'user',content:'示例'}];
+  assert.equal(needsConfirmation(false,true,null,messages),true);
+  assert.equal(needsConfirmation(false,true,structuredClone(messages),messages),false);
+  assert.equal(needsConfirmation(false,true,messages,[{role:'user',content:'改正选文'}]),true);
+  assert.equal(needsConfirmation(false,false,null,messages),false);
+  assert.equal(needsConfirmation(true,false,null,messages),true);
+});
 test('desktop defaults and opt-in direct sending',()=>{
   const p=settingsFrom();
   assert.deepEqual([p.context,p.review,p.mode,p.startup,p.remember,p.hotkey],['near',true,'button',false,false,'Ctrl+Alt+J']);

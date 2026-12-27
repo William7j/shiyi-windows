@@ -17,10 +17,10 @@ namespace Shiyi
         internal Source Source;
         internal Rectangle Anchor,Clearance;
         internal string Text,Identity;
-        internal bool Editable,LastGlyphOnly,Inferred;
+        internal bool Editable,LastGlyphOnly,Inferred,FromOcr;
         internal Dictionary<string, string> Context=new Dictionary<string, string>();
         internal bool Same(Selection b) => b!=null && Text==b.Text && Identity==b.Identity &&
-            Source.Handle==b.Source.Handle && Source.Pid==b.Source.Pid && Editable==b.Editable && Inferred==b.Inferred &&
+            Source.Handle==b.Source.Handle && Source.Pid==b.Source.Pid && Editable==b.Editable && Inferred==b.Inferred && FromOcr==b.FromOcr &&
             (Anchor==b.Anchor || ((LastGlyphOnly||b.LastGlyphOnly) && Anchor.Top==b.Anchor.Top &&
                 Anchor.Bottom==b.Anchor.Bottom && Math.Abs(Anchor.Right-b.Anchor.Right)<=1 &&
                 Anchor.IntersectsWith(b.Anchor))) &&
@@ -212,33 +212,79 @@ namespace Shiyi
             }
             return Rectangle.Empty;
         }
-        internal Selection Read(Source source,Point pointer,bool hot,bool allowEditing,string context,bool chatBubbles=true)
+        string chatReason;
+        internal string ChatReason => chatReason;
+        Selection ReadChat(Source source,IUIAutomationElement cell,List<IUIAutomationElement> pointed,
+            Point pointer,string context,bool chatBubbles,Selection recheck)
         {
+            if(!chatBubbles){chatReason=ChatHighlight.Disabled;return null;}
+            if(pointed[0].CurrentProcessId!=source.Pid||pointed[0].CurrentIsOffscreen!=0)
+            {chatReason=ChatHighlight.Occluded;return null;}
+            var clip=Rectangle.Empty;
+            if(cell!=null)
+            {
+                if(cell.CurrentIsPassword!=0||cell.CurrentProcessId!=source.Pid||cell.CurrentIsOffscreen!=0)return null;
+                var rect=cell.CurrentBoundingRectangle;
+                clip=Rectangle.FromLTRB(rect.left,rect.top,rect.right,rect.bottom);
+                if(!clip.Contains(pointer)){chatReason=ChatHighlight.Occluded;return null;}
+                if(recheck?.FromOcr!=true)
+                {
+                    var direct=ChatSelection.Read(source,cell,pointer,context);
+                    if(direct!=null)return direct;
+                }
+            }
+            else
+            {
+                // Some Qt builds expose the view but no text row. Require
+                // a verified window ancestor AND actual chat-like geometry.
+                bool view=pointed.Any(node=>{
+                    string cls=node.CurrentClassName??"";
+                    return cls.IndexOf("Chat",StringComparison.OrdinalIgnoreCase)>=0||
+                           cls.IndexOf("MainWindow",StringComparison.OrdinalIgnoreCase)>=0||
+                           cls.StartsWith("Qt",StringComparison.OrdinalIgnoreCase);
+                });
+                if(!view||pointed.Any(node=>{
+                    var cls=node.CurrentClassName??"";
+                    return cls.IndexOf("Login",StringComparison.OrdinalIgnoreCase)>=0||
+                           node.CurrentControlType==UIA_ButtonControlTypeId||
+                           Editable(node);
+                })){chatReason=ChatHighlight.NoCell;return null;}
+            }
+            return ChatHighlight.Read(source,pointer,clip,recheck,out chatReason);
+        }
+
+        internal Selection Read(Source source,Point pointer,bool hot,bool allowEditing,string context,bool chatBubbles=true,Selection recheck=null)
+        {
+            chatReason=null;
             if(!source.Active || (!hot&&!source.At(pointer)))return null;
-            var focus=automation.GetFocusedElement();
-            var focused=Chain(focus,source);
+            bool chat=ChatSelection.Matches(source);
+            // Qt can lose keyboard focus briefly on mouse-up. For a chat bubble
+            // validate the pointed chain against the foreground HWND first.
+            // Never use an unrelated draft as a substitute for a chat selection.
+            List<IUIAutomationElement> pointed=null;
+            if(chat&&source.At(pointer))
+            {
+                pointed=Chain(automation.ElementFromPoint(new tagPOINT{x=pointer.X,y=pointer.Y}),source);
+                if(pointed==null||pointed.Count==0){chatReason=ChatHighlight.NoProvider;return null;}
+                var cell=pointed.FirstOrDefault(node=>node.CurrentClassName==ChatSelection.CellClass);
+                if(cell!=null||!pointed.Any(node=>node.CurrentControlType==UIA_EditControlTypeId))
+                    return ReadChat(source,cell,pointed,pointer,context,chatBubbles,recheck);
+                if(recheck?.FromOcr==true)return null;
+            }
+            var focused=Chain(automation.GetFocusedElement(),source);
             if(focused==null)return null;
-            var paths=new List<List<IUIAutomationElement>>();
+            var paths=new List<List<IUIAutomationElement>>{focused};
             bool edit=focused.Any(Editable);
             if(source.At(pointer))
             {
-                var pointed=Chain(automation.ElementFromPoint(new tagPOINT{x=pointer.X,y=pointer.Y}),source);
+                if(!chat)pointed=Chain(automation.ElementFromPoint(new tagPOINT{x=pointer.X,y=pointer.Y}),source);
                 if(pointed==null&&!hot)return null;
                 if(pointed!=null)
                 {
-                    // Weixin leaves keyboard focus in the input box while selecting
-                    // a bubble. Never substitute the draft in that input box.
-                    if(ChatSelection.Matches(source))
-                    {
-                        var cell=pointed.FirstOrDefault(node=>node.CurrentClassName==ChatSelection.CellClass);
-                        if(cell!=null)return chatBubbles?ChatSelection.Read(source,cell,pointer,context):null;
-                        if(!hot&&!pointed.Any(node=>node.CurrentControlType==UIA_EditControlTypeId))return null;
-                    }
                     if(!hot && pointed.Any(Editable))edit=true;
                     if(!hot || focused[0].CurrentControlType!=UIA_EditControlTypeId)paths.Add(pointed);
                 }
             }
-            paths.Insert(0,focused);
             if(!allowEditing&&edit)throw new ProtectedSelectionException();
             var seen=new HashSet<string>();
             foreach(var chain in paths)
@@ -311,7 +357,7 @@ namespace Shiyi
             }
         }
         internal void Cancel(){Interlocked.Increment(ref version);lock(gate)latest=null;}
-        internal void Request(Source source,Point pointer,bool hot,bool editing,string context,bool chatBubbles,bool recheck,Action<Selection,string> callback)
+        internal void Request(Source source,Point pointer,bool hot,bool editing,string context,bool chatBubbles,bool recheck,Action<Selection,string> callback,Selection previous=null)
         {
             int stamp=Interlocked.Increment(ref version);
             var watch=System.Diagnostics.Stopwatch.StartNew();
@@ -324,13 +370,18 @@ namespace Shiyi
                     if(delay!=0)Thread.Sleep(delay);
                     if(stopping||Volatile.Read(ref version)!=stamp||!source.Active)return;
                     if(watch.ElapsedMilliseconds>2800)break;
-                    try{hit=reader.Read(source,pointer,hot,hot||editing,context,chatBubbles);if(hit!=null)break;}
+                    try{
+                        hit=reader.Read(source,pointer,hot,hot||editing,context,chatBubbles,previous);
+                        if(hit!=null)break;
+                        if(ChatSelection.Matches(source))why=chatBubbles?(reader.ChatReason??ChatHighlight.NoCell):ChatHighlight.Disabled;
+                        if(why==ChatHighlight.NoEngine||why==ChatHighlight.NoText)break;
+                    }
                     catch(ProtectedSelectionException){why="protected";break;}
                     catch(SelectionTooLongException){why="选文超过 4,000 字符，请缩小选区或手动粘贴。";break;}
                     catch(UnauthorizedAccessException){why="Windows 不允许读取这个窗口。请手动粘贴，或将拾义放在当前账户的文档目录。";break;}
-                    catch(Exception){/* A provider may be rebuilding its accessibility tree. */}
+                    catch(Exception){if(ChatSelection.Matches(source))why=ChatHighlight.NoProvider;}
                 }
-                if(watch.ElapsedMilliseconds>3500)hit=null;
+                if(watch.ElapsedMilliseconds>3500){hit=null;if(ChatSelection.Matches(source)&&why!="protected")why="微信 W8 · 读取超时，请在窗口稳定后重试。";}
                 if(!stopping&&Volatile.Read(ref version)==stamp)callback(hit,why);
             };
             signal.Set();

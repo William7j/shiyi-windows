@@ -15,7 +15,7 @@
 
 实测 Windows 11 x64。需要 [.NET Framework 4.8](https://dotnet.microsoft.com/zh-cn/download/dotnet-framework/net48) 和 [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)。运行时无需安装浏览器扩展、SuperMemo、Python、Node.js 或本地网页服务器。便携版未做代码签名。
 
-**取词与隐私**　常规取词使用 Windows 无障碍接口，不模拟复制或自动查看剪贴板。微信部分版本只提供整条消息的文字，拾义会在本机短暂比对当前消息的高亮位置，不保存或上传画面。仅使用同一条消息中的语境。复杂排版可能需要手动修正或粘贴，可在「桌面与应用」关闭这项功能。可识别的密码框、密码管理器和 SuperMemo 默认跳过。
+**取词与隐私**　常规取词使用 Windows 无障碍接口，不模拟复制或自动查看剪贴板。在微信里，拾义优先比对当前消息的文字和高亮位置，自动语境仅限同一条消息。无法定位时，尝试用 Windows 在本机识别鼠标附近的单行高亮文字。识别结果不自动附加聊天语境，首次发送前须核对。程序不保存或上传画面。可在「桌面与应用」关闭微信聊天气泡取词。可识别的密码框、密码管理器和 SuperMemo 默认跳过。
 
 **本机数据**　阅读记录以明文保存在当前用户的数据目录。密钥默认仅在本次运行中使用，选择记住后用当前 Windows 账户加密。打开直接发送前，请确认语境范围和所用的模型服务。已有浏览器扩展时，可把对应浏览器的自动取词交给扩展。
 
@@ -27,7 +27,7 @@
 
 ## 构建
 
-Windows x64、PowerShell 7、带 Roslyn 的 Visual Studio 2022 Build Tools、.NET Framework 4.8、Node.js 22 以上及 npm。构建脚本会查找 Visual Studio 的 C# 编译器，也可以设置 `SHIYI_CSC` 指向 csc.exe。桌面组件已在 vendor 固定版本并附许可证，前端包由 package-lock.json 锁定。
+Windows x64、PowerShell 7、带 Roslyn 的 Visual Studio 2022 Build Tools、.NET Framework 4.8、Node.js 22 以上及 npm。构建脚本会查找 Visual Studio 的 C# 编译器，也可以设置 `SHIYI_CSC` 指向 csc.exe。微信本机识别使用 Windows 10/11 自带的 WinRT 元数据，运行时需要相应的 OCR 语言包。桌面组件已在 vendor 固定版本并附许可证，前端包由 package-lock.json 锁定。
 
 ```powershell
 npm.cmd ci --no-audit --no-fund
@@ -49,7 +49,7 @@ node tools/handbook.mjs "$env:TEMP\Shiyi-UIA-QA\app\ui" "build/拾义新手教�
 
 | 文件 | 职责 |
 | --- | --- |
-| native/Selection.cs、ChatSelection.cs、Windows.cs、Accessible.cs | Windows UIA 文本模式、窗口归属、编辑和密码检查、IAccessible2 旧版 Chromium 选区定位、屏幕坐标 |
+| native/Selection.cs、ChatSelection.cs、ChatHighlight.cs、Windows.cs、Accessible.cs | Windows UIA 文本模式、微信高亮定位与本机识别、窗口归属、编辑和密码检查、IAccessible2 旧版 Chromium 选区定位、屏幕坐标 |
 | native/Input.cs、Toolbar.cs | 鼠标手势、全局快捷键、过期检查、不激活工具条及菜单 |
 | native/Desktop.cs、ReaderWindow.cs、Shortcut.cs | 单实例、托盘、开机选项、可选桌面快捷方式、窗口停放、受限的本地页面消息 |
 | native/Preferences.cs、Library.cs、Model.cs | 原子保存设置、当前账户 DPAPI、Windows SQLite、流式 Chat Completions |

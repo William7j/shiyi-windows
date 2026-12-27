@@ -94,6 +94,12 @@ namespace Shiyi
             epoch++;worker.Cancel();visible=null;checking=committing=false;
             bar.Dismiss();
         }
+        // The first poll can land near the end of a short drag. Increase
+        // sampling only while a chat window can trigger automatic lookup.
+        internal static int PollInterval(Source source,Preferences settings) =>
+            source!=null&&ChatSelection.Matches(source)&&settings.ChatBubbles&&
+            settings.CanRead(source.App,false)?15:33;
+
         void Poll(object sender,EventArgs args)
         {
             var foreground=Win.GetForegroundWindow();
@@ -101,6 +107,7 @@ namespace Shiyi
             {
                 Dismiss();current=foreground;origin=null;lastChat=null;
                 var candidate=Source.Identify(current);
+                clock.Interval=PollInterval(candidate,prefs);
                 if(candidate!=null && candidate.App!="explorer.exe")Recent=candidate;
                 else if(candidate==null&&current!=IntPtr.Zero)
                 {
@@ -172,7 +179,7 @@ namespace Shiyi
             // A keyboard gesture can start with the mouse anywhere (including
             // where the toolbar is about to appear). Recheck the selected text
             // at its verified position, outside our own non-activating surface.
-            var target=hot?new Point(old.Anchor.Left+old.Anchor.Width/2,old.Anchor.Top+old.Anchor.Height/2):point;
+            var target=(hot||old.Inferred)?new Point(old.Anchor.Left+old.Anchor.Width/2,old.Anchor.Top+old.Anchor.Height/2):point;
             worker.Request(old.Source,target,hot,prefs.AllowEditing(old.Source.App),prefs.Context,prefs.ChatBubbles,true,(now,why)=>Post(()=>
             {
                 if(epoch!=stamp || action==null&&committing)return;
@@ -185,7 +192,7 @@ namespace Shiyi
                 }
                 if(action==null)return;
                 Dismiss();Open?.Invoke(now,action);
-            }));
+            }),old);
         }
         void ClickAction(string action)
         {

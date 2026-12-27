@@ -200,7 +200,7 @@ namespace Shiyi
             }
             var src=new Fields();
             if(Prefs.SaveSource)src["app"]=hit.Source.App;
-            var seed=new{term=hit.Text,action,context=hit.Context,source=src,inferred=hit.Inferred};
+            var seed=new{term=hit.Text,action,context=hit.Context,source=src,inferred=hit.Inferred,ocr=hit.FromOcr};
             Open("panel","",seed,hit);
         }
         void Paste(string message)

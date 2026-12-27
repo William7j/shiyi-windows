@@ -65,6 +65,10 @@ export function limitedContext(raw={},mode='near'){
   return Object.fromEntries(Object.entries(c).filter(([,v])=>v));
 }
 export const textContext=c=>[c?.parent?'上层概念　'+c.parent:'',c?.heading,c?.before,c?.paragraph,c?.after,c?.manual].filter(Boolean).join('\n');
+// OCR can misread a character. A prior confirmation only covers the same messages.
+export function needsConfirmation(review,firstOcr,confirmed,messages){
+  return (review||firstOcr)&&(!confirmed||JSON.stringify(confirmed)!==JSON.stringify(messages));
+}
 export function requestMessages(node,s,turns=node.turns,question=''){
   const act=actionMap(s)[node.action]||{...actions.explain,name:node.label||'解释',prompt:node.instruction||actions.explain.prompt};
   const ctx=limitedContext(node.context,s.context), relate=node.action==='relate', subject=relate?{'概念 A':node.term,'概念 B':node.other}:{'选中内容':node.term};
