@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拾义 · 离线练习</title>
+<link rel="stylesheet" href="common.css"><link rel="stylesheet" href="practice.css"><script defer src="practice.js"></script></head>
+<body>
+<header class="flex sp">
+ <div class="flex"><span data-ico="logo"></span><h2>拾义</h2><span class="badge">离线练习</span></div>
+ <div class="flex"><button class="btn" id="guide"><span data-ico="route"></span>新手教程</button><button class="btn" id="prefs"><span data-ico="settings"></span>模型设置</button></div>
+</header>
+<main>
+ <article>
+  <div class="flex samples"><button class="btn sm" id="stat" aria-pressed="true">统计讲义</button><button class="btn sm" id="dev" aria-pressed="false">开发笔记</button></div>
+  <div class="kicker" id="chapter"></div>
+  <h1 id="title"></h1>
+  <p id="excerpt"><span id="before"></span><button id="term">回归</button><span id="after"></span></p>
+  <button id="do" class="btn primary"><span data-ico="book"></span>解释「回归」</button>
+  <div class="hint">
+   <h3>试试划词</h3>
+   <p>点击或划选上面的「回归」，再切换文章，比较同一个词在两个语境里的意思。</p>
+   <p id="advanced">在回答里划选「斜率」或「测试用例」，继续解释或查看关联。用「返回」回到上层。</p>
+   <p>本页仅用预写内容演示，不发送模型请求，也不会新增历史。正式使用前请在设置中连接模型。</p>
+  </div>
+ </article>
+ <div id="stage"><div id="blank"><span data-ico="book"></span><span>选择「回归」开始练习</span></div><iframe title="拾义离线示例" hidden></iframe></div>
+</main>
+</body></html>

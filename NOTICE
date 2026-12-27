@@ -1,0 +1,19 @@
+Shiyi (拾义) for Windows
+Copyright 2026 Shiyi contributors
+
+Shiyi is licensed under the Apache License, Version 2.0.
+https://github.com/William7j/shiyi-windows
+
+Third-party components retain their respective licenses.
+
+Microsoft Edge WebView2 SDK — Microsoft Corporation
+See WebView2-LICENSE.txt and WebView2-NOTICE.txt.
+Interop.UIAutomationClient — Roman
+See UIAutomation-LICENSE.txt (MIT).
+KaTeX fonts — Khan Academy
+See KaTeX-fonts-LICENSE.txt (MIT).
+
+These notices are in vendor/ in the source tree and next to the EXE in
+the Windows distribution. The Windows distribution also includes KaTeX
+(MIT), Marked (MIT) and DOMPurify (Apache-2.0 option). Their licenses and
+project links are included in ui/lib/.

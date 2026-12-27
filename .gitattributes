@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.gif binary
+*.png binary
+*.ico binary
+*.dll binary
+# Keep third-party notices byte-for-byte as distributed upstream.
+vendor/*.txt -text -whitespace
+LICENSE -text

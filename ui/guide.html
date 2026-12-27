@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>拾义 · 新手教程</title><link rel="stylesheet" href="common.css"><link rel="stylesheet" href="guide.css"><script defer src="guide.js"></script>
+</head>
+<body>
+ <header class="flex sp">
+  <div class="flex brand"><span data-ico="logo"></span><strong>拾义</strong><span class="divider"></span><span>新手教程</span></div>
+  <button class="flat" id="skip">跳过教程 <span data-ico="next"></span></button>
+ </header>
+ <main>
+  <section class="intro">
+   <h1>从一个词，读懂一段话</h1>
+   <p>先看演示，再亲手试一遍。教程和练习都可以离线使用。</p>
+  </section>
+  <div class="walk">
+   <nav id="steps" aria-label="教程步骤"></nav>
+   <section id="demo" aria-label="操作演示">
+    <div class="screen">
+     <canvas id="player" width="760" height="442" role="img"></canvas>
+     <img id="fallback" hidden>
+     <div id="loading" class="flex"><span data-ico="book"></span>正在打开本地演示…</div>
+    </div>
+    <div class="player-controls flex">
+     <button type="button" class="icon-btn" id="play" title="暂停" aria-label="暂停演示"></button>
+     <button type="button" class="icon-btn" id="restart" title="从头重播" aria-label="从头重播" data-ico="retry"></button>
+     <input type="range" id="progress" value="0" min="0" max="100" step="1" class="grow" aria-label="调整演示进度">
+     <span class="time" id="time"></span>
+     <span class="badge">离线 GIF</span>
+    </div>
+   </section>
+  </div>
+  <section id="choices" hidden>
+   <div><h2>哪些浏览器已经启用拾义扩展？</h2><p>勾选后，独立版在该浏览器里只响应快捷键。没有安装扩展就留空。</p></div>
+   <div class="checks flex wrap"><label><input type="checkbox" value="msedge.exe">Edge</label><label><input type="checkbox" value="chrome.exe">Chrome</label></div>
+  </section>
+ </main>
+ <footer class="flex sp">
+  <div class="flex wrap"><button id="practice" class="btn"><span data-ico="bulb"></span>试试离线练习</button><button id="setup" class="flat">连接模型</button></div>
+  <div class="flex"><button id="back" class="flat"><span data-ico="back"></span>上一步</button><button id="next" class="btn primary">下一步<span data-ico="next"></span></button></div>
+ </footer>
+ <div class="toast" role="status" id="toast" hidden></div>
+</body></html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拾义 · 阅读记录</title>
+<link rel="stylesheet" href="common.css"><link rel="stylesheet" href="library.css"><script defer src="library.js"></script></head>
+<body>
+<div id="layout">
+<section id="library">
+<header>
+ <div class="flex grow"><span data-ico="logo"></span><h2>拾义</h2><span id="ver" class="small"></span></div>
+ <div class="flex tools">
+  <button class="icon-btn" id="export" aria-label="导出 Markdown" title="导出筛选结果为 Markdown" data-ico="download"></button>
+  <button class="icon-btn" id="guide" aria-label="新手教程" title="新手教程" data-ico="route"></button>
+  <button class="icon-btn" id="prefs" aria-label="设置" title="设置" data-ico="settings"></button>
+ </div>
+</header>
+<div id="filters">
+ <button id="paste" class="btn manual"><span data-ico="plus"></span>粘贴文字解释</button>
+ <div id="search-wrap" class="flex"><span data-ico="search"></span><input type="search" id="find" placeholder="搜索选词、回答或来源…" aria-label="搜索阅读记录"></div>
+ <select id="source" aria-label="按来源应用筛选"><option value="">所有来源应用</option></select>
+ <div class="flex sp">
+  <div id="views" class="flex"><button id="all" aria-pressed="true">全部</button><button id="stars" aria-pressed="false">收藏</button></div>
+  <div id="counter" class="small"></div>
+ </div>
+</div>
+<div id="records"></div>
+<div class="flex sp" id="pager" hidden>
+ <button id="previous-page" class="flat"><span data-ico="back"></span>上一页</button>
+ <span id="page-label" class="small"></span>
+ <button id="next-page" class="flat">下一页<span data-ico="next"></span></button>
+</div>
+<footer><button class="flat" id="sample">离线练习</button><button id="clear" class="icon-btn" aria-label="批量清理" title="批量清理" data-ico="trash"></button></footer>
+</section>
+<section id="right">
+ <div id="empty-right">
+ <span data-ico="book"></span>
+ <h2>阅读记录</h2>
+ <p>从左侧打开记录，回顾原文和回答，或继续追问。</p>
+  <div class="flex wrap empty-actions"><button class="btn primary" id="start-paste">粘贴文字解释</button><button class="btn" id="start-guide">查看新手教程</button></div>
+  <div class="shortcut-hint" id="status-hint"></div>
+ </div>
+ <iframe id="detail"  title="查看记录" hidden></iframe>
+</section>
+</div>
+<dialog id="manual-dialog">
+ <form id="manual-form">
+  <div class="flex sp"><h2>粘贴文字解释</h2><button type="button" id="close-manual" class="icon-btn" aria-label="关闭" data-ico="close"></button></div>
+  <p id="paste-hint">适合图片、扫描版 PDF 或不方便划词的窗口。请主动粘贴，拾义不会读取剪贴板。</p>
+  <label for="input-term">想要理解的词或段落</label>
+  <textarea spellcheck="false" rows="4" id="input-term" required maxlength="4000" placeholder="例如　协方差"></textarea>
+  <div id="extra-context"><label for="input-context">手动补充语境（选填，将随选文发送）</label>
+  <textarea rows="3" id="input-context" maxlength="1200" placeholder="可粘贴包含它的那段话"></textarea></div>
+  <p id="input-scope"></p>
+  <label for="input-action" class="pro">动作</label><select class="pro" id="input-action"></select>
+  <div class="flex wrap"><button type="button" id="cancel-manual" class="btn">取消</button><button type="submit" id="submit-manual" class="btn primary">开始解释</button></div>
+ </form>
+</dialog>
+<dialog id="confirm">
+ <h2 id="confirm-title">删除记录</h2>
+ <p id="confirm-body">删除后无法撤回。</p>
+ <label class="flex" id="keep-label"><input id="keep" type="checkbox" checked>保留收藏</label>
+ <div class="flex"><button id="cancel" class="btn">取消</button><button id="yes" class="btn danger">确认删除</button></div>
+</dialog>
+<div id="toast" role="status" class="toast" hidden></div>
+</body></html>

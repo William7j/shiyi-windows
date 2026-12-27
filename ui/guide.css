@@ -1,0 +1,61 @@
+:root{--ground:light-dark(#f6f8f5,#161b19)}
+html,body{min-height:100%;margin:0}
+body{background:var(--ground);color:var(--ink);display:flex;flex-direction:column;min-height:100vh;align-items:center}
+header,main,footer{width:min(100%,1200px);padding-inline:clamp(22px,4vw,58px)}
+header{height:68px;flex:none}
+.brand{font-size:14px;color:var(--dim);gap:10px}
+.brand strong{font-size:19px;color:var(--ink);letter-spacing:.05em}
+.brand .brand-icon{width:31px;height:31px}
+.divider{display:inline-block;width:1px;height:15px;background:var(--outline);margin:0 3px}
+#skip{color:var(--dim);gap:3px}
+main{flex:1;display:flex;flex-direction:column;justify-content:center}
+h1{font-size:clamp(24px,2.7vw,34px);font-weight:650;letter-spacing:.02em}
+.intro p,#choices p{color:var(--dim);margin-top:6px}
+.intro{margin:0 0 22px}
+.walk{display:grid;grid-template-columns:clamp(245px,28%,320px) minmax(0,1fr);gap:clamp(18px,3vw,46px);align-items:center}
+nav{display:flex;flex-direction:column;gap:5px;align-self:stretch;justify-content:center}
+.step{border-radius:14px;display:grid;grid-template-columns:28px 1fr;text-align:left;align-items:center;justify-content:flex-start;column-gap:12px;row-gap:0;white-space:normal;color:var(--dim);padding:10px 13px;min-height:47px;border:1px solid transparent;width:100%}
+.step:hover{background:var(--soft);color:var(--ink)}
+.step .no{width:28px;height:28px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--outline);font:600 13px 'Segoe UI';color:var(--dim);background:var(--paper)}
+.step b{font-size:15px;font-weight:550}
+.step span.desc{display:none;grid-column:2;padding:7px 0 1px;font-size:13px;line-height:1.8;font-weight:400;color:var(--body);overflow-wrap:anywhere}
+.step[aria-current=step]{background:var(--wash);border-color:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--rich);padding-block:13px}
+.step[aria-current=step] .no{background:var(--tap);color:white;border-color:var(--tap)}
+.step[aria-current=step] b{font-weight:650}
+.step[aria-current=step] .desc{display:block}
+#demo{background:var(--paper);border:1px solid var(--outline);box-shadow:0 8px 26px var(--shadow);overflow:hidden;border-radius:18px;min-width:0}
+.screen{width:100%;aspect-ratio:760/442;position:relative;display:grid;place-items:center;background:light-dark(#e9f0eb,#222c27)}
+#player,#fallback{width:100%;height:100%;display:block;object-fit:contain}
+#loading{position:absolute;color:var(--dim);font-size:13px}
+.player-controls{padding:7px 13px;gap:4px;min-height:44px;border-top:1px solid var(--softline)}
+.player-controls .icon-btn{color:var(--ink)}
+.player-controls .time{min-width:56px;font:12px 'Segoe UI';font-variant-numeric:tabular-nums;color:var(--dim);text-align:center;margin-inline:3px}
+.player-controls input{padding:0;width:100%;margin:0 8px;min-height:18px;cursor:pointer;height:4px;accent-color:var(--tap);border:none;background:none}
+#choices{padding:14px 0 0;display:flex;align-items:center;justify-content:space-between;gap:14px}
+#choices h2{font-size:14px}
+#choices p{font-size:12px;margin-top:3px}
+.checks{gap:16px;flex:none}
+.checks label{cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-size:13px}
+.checks input{width:17px;height:17px;min-height:0;accent-color:var(--tap);margin:0}
+footer{padding-block:18px 23px;gap:16px;flex-wrap:wrap}
+footer .flex{gap:16px}
+#next{min-width:112px}
+#back{color:var(--dim)}
+#setup{padding:6px}
+@media(max-width:760px){
+ header{height:57px}.intro{margin-bottom:12px}.intro p{font-size:13px}
+ .walk{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+ nav{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:auto auto;gap:4px}
+ .step{display:contents}.step b{display:none}.step .no{grid-row:1;width:100%;border-radius:9px}
+ .step[aria-current=step] span.desc{display:block;grid-column:1/-1;grid-row:2;padding:5px 3px}
+ .step span.desc::before{content:attr(data-title)'　';font-weight:650;color:var(--accent)}
+ #choices{display:block}.checks{margin-top:7px}footer .flex{gap:9px}
+}
+@media(max-height:739px) and (min-width:761px){
+ header{height:53px}.intro{margin-bottom:10px}.intro p{margin-top:3px}
+ .walk{grid-template-columns:minmax(235px,30%) minmax(0,1fr);gap:22px}
+ #demo{width:min(100%,max(450px,calc((100vh - 263px)*1.72)));justify-self:center}
+ nav{gap:3px}.step{min-height:43px;padding-block:6px}.step[aria-current=step]{padding-block:9px}
+ footer{padding-block:13px 16px}
+}
+@media(max-width:520px){#setup{display:none}header,main,footer{padding-inline:15px}footer{gap:7px}#next{min-width:80px}.badge{display:none}}

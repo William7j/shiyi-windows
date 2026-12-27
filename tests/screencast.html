@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+ * {box-sizing:border-box}
+ body{margin:0;font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;color:#183b32;width:760px;height:442px;overflow:hidden;background-color:#e4efe9;background-image:radial-gradient(#cbded4 0.85px,transparent 0.95px);background-size:14px 14px}
+ #shot{display:block;position:absolute;border-radius:12px;box-shadow:0 8px 22px #16342921,0 0 0 1px #153e2e1f}
+ aside{position:absolute;left:27px;top:113px;width:204px}
+ #tag{font-size:13px;color:#126450;align-items:center;display:inline-flex;gap:8px;font-weight:600;letter-spacing:.04em}
+ #tag span{background:#126c55;color:white;display:inline-flex;justify-content:center;align-items:center;width:26px;height:26px;border-radius:50%;font-weight:600;font-size:14px}
+ h1{font-size:23px;line-height:1.5;margin:14px 0 8px;letter-spacing:-.01em;white-space:pre-line;font-weight:650;text-wrap:balance}
+ p{font-size:14px;line-height:1.8;color:#47665a;margin:0;white-space:pre-line}
+ .wide aside,.article aside{display:flex;align-items:center;width:100%;justify-content:center;gap:16px;left:0;top:8px;height:29px}
+ .article aside{top:47px;height:36px}
+ .wide h1,.article h1{font-size:17px;margin:0;white-space:nowrap}
+ .article h1{font-size:21px}
+ .wide p{font-size:13px;display:none}
+ .article p{position:absolute;top:317px;font-size:16px}
+ .dialog aside{width:253px;left:45px}
+ .block aside{top:51px;left:30px;width:700px;display:flex;align-items:center;flex-direction:column;gap:4px}
+ .block h1{margin:8px 0 4px;font-size:24px}
+ .block p{position:absolute;top:293px;width:96%;text-align:center;font-size:16px}
+ .block #shot{box-shadow:0 10px 25px #122d2021,0 0 0 1px #153e2e19}
+
+ #pointer{position:absolute;width:26px;height:32px;filter:drop-shadow(0 1px 2px #0004);z-index:5}
+ #click{position:absolute;width:46px;height:46px;border-radius:50%;border:3px solid #e8a425;background:#ffbe4245;z-index:4;transform-origin:center}
+ #keycap{font:600 17px 'Segoe UI';padding:7px 12px;border-radius:9px;background:#fff;box-shadow:0 3px #b9cfc2;display:inline-block;color:#155542;margin-top:17px}
+ [hidden]{display:none!important}
+</style>
+<aside>
+ <div id="tag"><span id="num">1</span> 拾义 · 操作演示</div>
+ <h1 id="title"></h1><p id="hint"></p><div id="keycap" hidden></div>
+</aside>
+<img id="shot">
+<div id="click" hidden></div>
+<svg id="pointer" viewBox="0 0 27 33"><path d="M2 2L23 19L15 20L20.5 29L15 32L9.5 22L3 28Z" fill="#193d33" stroke="#fff" stroke-linejoin="round" stroke-width="2.1"/></svg>
+<script>
+ const $=id=>document.getElementById(id);
+ window.change=async ({name,kind,point,title,hint,key,num})=>{
+   document.body.className=kind;
+   const img=$('shot');
+   img.src=name+'.png';await img.decode();
+   const [w,h]=[img.naturalWidth,img.naturalHeight];
+   const scale=Math.min(1,(kind==='wide'?390:kind==='article'?240:410)/h);
+   const x=kind==='panel'?Math.round(740-w*scale):kind==='dialog'?Math.round(709-w*scale):Math.round((760-w*scale)/2);
+   const y=kind==='wide'?42:kind==='article'?104:Math.round(((kind==='block'?468:442)-h*scale)/2);
+   Object.assign(img.style,{top:y+'px',left:x+'px',width:w*scale+'px',height:h*scale+'px'});
+   $('num').textContent=num;$('title').textContent=title;$('hint').textContent=hint||'';
+   $('keycap').hidden=!key;$('keycap').textContent=key;
+   return point?[x+point[0]*scale,y+point[1]*scale]:null;
+ };
+ window.pointer=([x,y,click])=>{
+   $('pointer').toggleAttribute('hidden',x<0);
+   Object.assign($('pointer').style,{left:Math.round(x-2)+'px',top:Math.round(y-2)+'px'});
+   $('click').hidden=!click;
+   Object.assign($('click').style,{left:Math.round(x-23)+'px',top:Math.round(y-23)+'px',transform:'scale('+click+')',opacity:click>1?.45:1});
+ };
+</script>

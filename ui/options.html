@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拾义 · 设置</title>
+<link rel="stylesheet" href="common.css"><link rel="stylesheet" href="options.css"><script defer src="options.js"></script></head>
+<body>
+<div class="app">
+<aside>
+ <div class="flex brand"><span data-ico="logo"></span><h2>拾义</h2><span id="version" class="small"></span></div>
+ <nav id="nav" aria-label="设置分类">
+  <button data-page="model" aria-current="page"><span data-ico="settings"></span>模型连接</button>
+  <button data-page="reading"><span data-ico="book"></span>阅读偏好</button>
+  <button data-page="windows"><span data-ico="keyboard"></span>桌面与应用</button>
+  <button data-page="instructions" class="pro"><span data-ico="spark"></span>动作与提示词</button>
+  <button data-page="privacy"><span data-ico="shield"></span>隐私与数据</button>
+ </nav>
+ <div class="secondary">
+  <button id="guide"><span data-ico="route"></span>新手教程</button>
+  <button id="exercise"><span data-ico="bulb"></span>离线练习</button>
+  <button id="library"><span data-ico="history"></span>阅读记录</button>
+ </div>
+ <div class="private"><span data-ico="shield"></span> 设置和记录保存在本机</div>
+</aside>
+<main>
+<section data-view="model">
+ <h1>模型连接</h1>
+ <p class="lead">选择服务并保存。划选文字后点「解释」，就能用自己的模型阅读。</p>
+ <form id="connection">
+  <div class="card">
+   <span class="row-title">服务提供方</span>
+   <div id="providers" class="switcher" role="group" aria-label="服务提供方">
+    <button type="button" data-provider="deepseek" aria-pressed="true">DeepSeek</button>
+    <button type="button" data-provider="custom">兼容接口</button>
+    <button type="button" data-provider="local">本机模型</button>
+   </div>
+   <div id="custom-field" class="field" hidden>
+    <label for="base">接口地址</label>
+    <input id="base" type="url" maxlength="500" spellcheck="false" autocomplete="off" placeholder="https://example.com/v1">
+    <small>使用 Chat Completions 协议，地址末尾可带 /v1 或 /chat/completions。</small>
+   </div>
+   <div class="field">
+    <label for="model">模型名称</label>
+    <select id="model"><option value="deepseek-flash">DeepSeek Flash · 日常阅读</option><option value="deepseek-v4-pro">DeepSeek V4 Pro · 复杂问题</option></select>
+    <input id="custom-model" type="text" spellcheck="false" autocomplete="off" maxlength="120" placeholder="填写实际可用的模型 ID" hidden>
+   </div>
+   <div class="field">
+    <div class="flex sp wrap"><label for="key">API Key <span id="optional"></span></label>
+    <a id="get-key" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noreferrer noopener">从 DeepSeek 获取 ↗</a></div>
+    <div class="secret"><input id="key" type="password" autocomplete="new-password" spellcheck="false" autocorrect="off" maxlength="2048" placeholder="粘贴专用的 API Key"><button id="reveal" type="button" class="icon-btn" data-ico="eye" aria-label="查看密钥" title="查看密钥"></button></div>
+    <small id="key-info"></small>
+   </div>
+   <div class="switch-item">
+    <div><label for="remember">在这台电脑记住密钥</label><p>使用 Windows 当前账户加密保护。关闭时仅在拾义退出前有效。</p></div>
+    <input type="checkbox" class="toggle" id="remember">
+   </div>
+   <div class="switch-item" id="think-row">
+    <div><label for="thinking">思考模式</label><p>适合多步推理，可能等待更久，花费更多。</p></div>
+    <input type="checkbox" class="toggle" id="thinking">
+   </div>
+   <div class="dest" id="destination"></div>
+   <div id="connection-notice" role="status" class="note" hidden></div>
+   <div class="bottom flex wrap">
+     <button id="save" type="submit" class="btn primary"><span data-ico="check"></span>保存设置</button>
+     <button id="test" type="button" class="btn">测试连接</button>
+     <button id="forget" type="button" class="flat danger" hidden>移除已存密钥</button>
+   </div>
+   <small class="fine">保存不发起模型请求。测试会发送一句简短的问候，按服务商规则计费。</small>
+  </div>
+ </form>
+ <button class="example" id="try"><span data-ico="book"></span><span class="grow"><strong>还没准备好密钥？先试试划词</strong><small>使用本地示例，不联网、不写入历史。</small></span><span data-ico="next"></span></button>
+</section>
+<section data-view="reading" hidden>
+ <h1>阅读偏好</h1>
+ <p class="lead">让解释在需要的时候出现。</p>
+ <div class="card">
+  <div class="field first">
+   <label for="mode">划词方式</label>
+   <select id="mode"><option value="button">选中文字自动弹出工具条 · 解释、关联、更多</option><option value="icon">选中文字显示小图标 · 点击展开</option><option value="manual">仅快捷键</option></select>
+   <small>也可按快捷键唤起。划词本身不会调用模型。可在「桌面与应用」调整编辑区和微信的取词方式。</small>
+  </div>
+  <div class="field">
+   <label for="context">默认发送的语境</label>
+   <select id="context"><option value="none">仅选中的文字</option><option value="paragraph">选文和所在段落</option><option value="near">再加相邻的前后段落</option></select>
+   <small>默认带所在段落和相邻段落。选文最多 4,000 字符，所在段落最多 1,200 字符，相邻段落各取 360 字符以内。微信气泡只取同一条消息中的语境。</small>
+  </div>
+  <div class="field">
+   <label for="theme">外观</label>
+   <select id="theme"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
+  </div>
+  <div class="field"><label for="size">解释字号 <span id="size-label"></span></label><input id="size" min="13" max="21" step="1" type="range"><p id="size-example">阅读时，用一两句自己的话解释刚刚遇到的概念。</p></div>
+  <div class="switch-item"><div><b>快捷键</b><p>可在「桌面与应用」中修改，或关闭快捷键。</p></div><kbd id="shortcut">Ctrl + Alt + J</kbd></div>
+  <div class="bottom flex"><button id="save-reading" class="btn primary">保存阅读偏好</button></div>
+ </div>
+</section>
+<section data-view="windows" hidden>
+ <h1>桌面与应用</h1>
+ <p class="lead">关闭窗口后，拾义会留在系统托盘。可从托盘菜单彻底退出。</p>
+ <div class="card" id="desktop-card">
+   <div class="switch-item first"><div><label for="key-enabled">全局快捷键</label><p>选中文字后按快捷键打开工具条。没有选文时打开粘贴窗口。</p></div><input type="checkbox" class="toggle" id="key-enabled"></div>
+   <div id="key-picker" class="flex wrap">
+    <select id="modifiers" aria-label="修饰键"><option value="Ctrl+Alt">Ctrl + Alt</option><option value="Ctrl+Shift">Ctrl + Shift</option><option value="Alt+Shift">Alt + Shift</option><option value="Ctrl+Alt+Shift">Ctrl + Alt + Shift</option></select>
+    <span>+</span><select id="key-char" aria-label="字母或数字"></select><button id="default-key" class="flat">恢复默认</button>
+   </div>
+   <div class="switch-item"><div><label for="startup">登录 Windows 时启动</label><p>启动后安静驻留托盘，不打开窗口。</p></div><input type="checkbox" class="toggle" id="startup"></div>
+   <div class="switch-item"><div><label for="paused">暂停全部划词</label><p>同时暂停快捷键取词，仍可主动粘贴或查看记录。</p></div><input type="checkbox" class="toggle" id="paused"></div>
+   <div class="note error" id="hotkey-error" hidden></div>
+   <div class="bottom flex"><button class="btn primary" id="save-desktop">保存桌面设置</button><button class="btn" id="shortcut-desktop">创建桌面快捷方式</button></div>
+ </div>
+ <div class="card" id="apps-card">
+   <h3>已由拾义浏览器版负责</h3>
+   <p class="fine">勾选后不再自动显示独立版工具条。浏览器内置 PDF 等页面仍可用快捷键取词。</p>
+   <div class="flex wrap browser-list">
+    <label><input type="checkbox" value="msedge.exe"> Microsoft Edge</label>
+    <label><input type="checkbox" value="chrome.exe"> Chrome</label>
+    <label><input type="checkbox" value="brave.exe"> Brave</label>
+   </div>
+   <div class="field"><label for="extensionApps">其他由扩展负责的浏览器</label><input id="extensionApps" placeholder="例如 vivaldi.exe"></div>
+   <div class="switch-item"><div><label for="autoEditors">编辑区选中文字也自动弹出</label><p>默认开启。关闭后，编辑区可用快捷键，或指定允许自动弹出的应用。</p></div><input type="checkbox" class="toggle" id="autoEditors"></div>
+   <div class="field" id="editor-exceptions" hidden><label for="editorApps">允许编辑区自动弹出的应用</label>
+    <textarea id="editorApps" rows="2" spellcheck="false" placeholder="例如 Obsidian.exe、notepad.exe"></textarea>
+    <div class="flex wrap tags"><button class="btn sm" data-app="obsidian.exe">＋ Obsidian</button><button class="btn sm" data-app="notepad.exe">＋ 记事本</button><button class="btn sm" data-app id="recent-editor" hidden></button></div>
+    <small>这里填写进程文件名，用逗号或换行分开。</small>
+   </div>
+   <div class="switch-item"><div><label for="chatBubbles">微信聊天气泡取词</label><p>微信未提供选中范围时，在本机比对当前消息的文字和高亮位置。不保存画面，不读取剪贴板。无法定位时可按快捷键手动粘贴。</p></div><input type="checkbox" class="toggle" id="chatBubbles"></div>
+   <div class="field"><label for="pausedApps">暂停划词的应用</label><textarea id="pausedApps" rows="2" spellcheck="false" placeholder="每行一个应用的进程名"></textarea>
+    <small>删除并保存即可恢复。SuperMemo、可识别的密码管理器与密码框始终跳过。</small>
+   </div>
+   <div class="bottom flex"><button class="btn primary" id="save-apps">保存应用规则</button></div>
+ </div>
+</section>
+<section data-view="instructions"  hidden>
+ <h1>动作与提示词</h1>
+ <p class="lead">编辑内置讲法，或添加自己的划词动作。每次保存后即时生效。</p>
+ <div class="card">
+  <div id="action-list" class="flex wrap"></div>
+  <div class="field"><label for="action-name">动作名称</label><input id="action-name" maxlength="12" placeholder="例如　分析长难句"></div>
+  <div class="field"><div class="flex sp"><label for="instruction">提示词</label><span id="chars" class="small"></span></div>
+   <textarea id="instruction" maxlength="3000" rows="9" placeholder="描述你希望模型如何讲解…"></textarea>
+   <small>选词和允许的语境会自动附带。需要指定顺序时，可以在光标处插入以下变量。</small>
+   <div class="flex wrap" id="tokens"></div>
+  </div>
+  <div class="bottom flex wrap"><button id="save-action" class="btn primary">保存动作</button><button class="btn" id="reset-action">恢复默认</button><button class="flat danger" id="delete-action" hidden>删除动作</button></div>
+ </div>
+</section>
+<section data-view="privacy" hidden>
+ <h1>隐私与数据</h1>
+ <p class="lead">由你选择发送什么、留下什么。</p>
+ <div class="card">
+  <div class="switch-item first"><div><label for="review">发送前确认</label><p>开启时可先核对选文、语境和问题。关闭后，点动作或提交问题即发送。与阅读面板的「直接发送」开关同步，所有窗口生效。</p></div><input id="review" type="checkbox" class="toggle"></div>
+  <div class="switch-item"><div><label for="saveHistory">自动保存阅读记录</label><p>关闭后，新回答和追问不再自动入库。主动收藏的内容及其追问仍会保留。</p></div><input id="saveHistory" type="checkbox" class="toggle"></div>
+  <div class="switch-item"><div><label for="saveSource">记录来源应用</label><p>只保存应用的进程名，用于筛选。不读取窗口标题、文件路径或网页地址作为语境。</p></div><input type="checkbox" class="toggle" id="saveSource"></div>
+  <div class="bottom flex wrap"><button id="save-privacy" class="btn primary">保存隐私设置</button><button id="manage" class="btn">管理和导出历史</button></div>
+ </div>
+ <div class="card info">
+  <h3>数据如何流动</h3>
+  <p>仅在划选或按快捷键时尝试读取选文。单纯划词不会调用模型，也不会读取或改写剪贴板。</p>
+  <p>模型服务商会收到所选内容及允许的语境。追问最多带最近 6 轮对话，合计约 8,500 字符。请避免发送敏感信息。</p>
+  <p class="pro">关联候选来自本机语境、常用概念对和最近 250 条记录。模型只会收到本次选中的两个概念、允许的语境及当前会话的相关内容。</p>
+  <p>设置和阅读记录保存在当前 Windows 用户目录。记录为本机明文数据库，请保护好数据文件。移走程序不会删除记录。</p>
+  <p id="data-path" class="mono"></p><button id="folder" class="flat">打开数据目录</button>
+ </div>
+</section>
+</main>
+</div>
+<dialog id="ask-change"><h2 id="dlg-title">放弃这次编辑？</h2><p id="dlg-desc"></p><div class="flex"><button id="stay" class="btn">取消</button><button id="continue" class="btn danger">放弃更改</button></div></dialog>
+<div role="status" id="toast" class="toast" hidden></div>
+</body></html>
