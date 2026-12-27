@@ -159,6 +159,134 @@ class NativeTests
         Ok(ChatSelection.Resolve("甲乙\ufffc丁戊己",new Rectangle(12,8,108,36),new Rectangle(52,16,28,20),1,out _)=="","reject embedded object");
         Ok(ChatSelection.Resolve("ABC",new Rectangle(0,0,52,36),new Rectangle(12,8,28,20),1,out _)=="ABC","Latin abbreviation");
     }
+    static void VisualChatTests()
+    {
+        // Artificial layout, no actual messages or screenshots.
+        const int w=577,h=237;
+        var box=new Rectangle(105,126,356,72);
+        var mark=new Rectangle(269,143,56,38);
+        var p=new Point(mark.Right,mark.Top+18);
+        var data=new int[w*h];
+        void Fill(Rectangle r,int c)
+        {
+            for(int y=r.Top;y<r.Bottom;y++)for(int x=r.Left;x<r.Right;x++)data[y*w+x]=c;
+        }
+        void Setup(int bg,int sel)
+        {
+            Fill(new Rectangle(0,0,w,h),0xf9f9f9);
+            Fill(box,bg);
+            Fill(mark,sel);
+            for(int i=0;i<2;i++)
+            {
+                Fill(new Rectangle(mark.Left+9+i*28,mark.Top+8,5,22),0x262626);
+                Fill(new Rectangle(mark.Left+4+i*28,mark.Top+15,19,4),0x262626);
+            }
+        }
+        Setup(0xeeeeef,0xa0e2ca);
+        Ok(ChatHighlight.Find(data,w,h,p,2,false)==mark,"group row with only a chat view");
+        Ok(ChatHighlight.Find(data,w,h,new Point(297,162),2,true)==mark,"recheck centered on highlighted run");
+        Ok(ChatHighlight.Find(data,w,h,new Point(mark.Left-2,162),2,true)==mark,"right-to-left mouse selection");
+        Ok(ChatHighlight.Find(data,w,h,new Point(450,162),2,true).IsEmpty,"unrelated mark too far from release");
+        Ok(ChatHighlight.Find(data,w,h,new Point(280,195),2,true).IsEmpty,"release on a different line");
+        Ok(ChatSelection.RecoverRow("群成员\n甲乙丙丁戊己庚辛壬癸子",box,new[]{mark},2)=="己庚","sender header excluded from returned text");
+        Ok(ChatSelection.RecoverRow("甲乙丙丁戊己庚辛壬癸子",box,new[]{mark},2)=="","no guessed label");
+        Ok(ChatSelection.RecoverRow("群成员\n标题\n甲乙丙丁戊己庚辛壬癸子",box,new[]{mark},2)=="","ambiguous multiline label rejected");
+        Setup(0xf9f9f9,0xa0e2ca);
+        Ok(ChatHighlight.Find(data,w,h,p,2,false).IsEmpty,"generic Qt selection outside a message bubble");
+        Setup(0xeeeeef,0xbdbdbd);
+        Ok(ChatHighlight.Find(data,w,h,p,2,true).IsEmpty,"ignore a grey inline label");
+        Setup(0xeeeeef,0xa0e2ca);
+        Fill(mark,0xa0e2ca);
+        Ok(ChatHighlight.Find(data,w,h,p,2,false).IsEmpty,"solid coloured rectangle without any ink");
+        Setup(0xeeeeef,0xeeeeef);
+        Ok(ChatHighlight.Find(data,w,h,p,2,false).IsEmpty,"plain text is not selected");
+        Setup(0x99e69b,0x55c68c);
+        Ok(ChatHighlight.Find(data,w,h,p,2,true)==mark,"outgoing bubble highlighted");
+        Setup(0x99e69b,0x99e69b);
+        Ok(ChatHighlight.Find(data,w,h,p,2,false).IsEmpty,"unselected green bubble rejected");
+        Setup(0xeeeeef,0xa0e2ca);
+        Fill(new Rectangle(269,143,3,38),0xf9f9f9);
+        Ok(ChatHighlight.Find(data,w,h,p,2,true)!=mark,"reject unverified boundary");
+        Ok(ChatHighlight.Find(data,w,h,new Point(-1,0),2,true).IsEmpty,"pointer is outside the strip");
+        Ok(ChatHighlight.Find(data,w,h,p,0,true).IsEmpty,"invalid DPI scale rejected");
+    }
+    static void ChatGestures(string folder)
+    {
+        var settings=new Preferences(folder);
+        var wx=new Source(IntPtr.Zero,0,"weixin.exe");
+        var other=new Source(IntPtr.Zero,0,"notes.exe");
+        Ok(InputController.PollInterval(wx,settings)==15&&InputController.PollInterval(other,settings)==33,"shorter polling only for automatic chat lookup");
+        settings.Patch(new Fields{["paused"]=true});
+        Ok(InputController.PollInterval(wx,settings)==33,"pause still applies to chat");
+        settings.Patch(new Fields{["paused"]=false,["mode"]="manual"});
+        Ok(InputController.PollInterval(wx,settings)==33&&!settings.CanRead(wx.App,false)&&settings.CanRead(wx.App,true),"manual lookup stays manual");
+        settings.Patch(new Fields{["mode"]="button",["chatBubbles"]=false});
+        Ok(InputController.PollInterval(wx,settings)==33,"no extra polling for disabled bubbles");
+        settings.Patch(new Fields{["chatBubbles"]=true,["pausedApps"]=new[]{"Weixin.exe"}});
+        Ok(InputController.PollInterval(wx,settings)==33&&!settings.CanRead(wx.App,true),"app pause also blocks the WeChat hotkey");
+        settings.Patch(new Fields{["pausedApps"]=Array.Empty<string>()});
+    }
+    static void WrappedBubbles()
+    {
+        foreach(double scale in new[]{1d,1.25,1.5,2d})
+        {
+            int D(int n)=>Win.Px(n,scale);
+            int em=D(14),pad=D(12),w=D(320),h=D(125),pitch=D(20),runH=D(19);
+            var pixels=new int[w*h];
+            var box=new Rectangle(D(20),D(29),em*6+2*pad,pitch*2+2*D(8));
+            Rectangle Run(int n,int start,int length)=>new Rectangle(box.Left+pad+start*em,
+                box.Top+D(8)+n*pitch+(pitch-runH)/2,em*length,runH);
+            void Paint(Rectangle r,int color)
+            {
+                for(int y=r.Top;y<r.Bottom;y++)
+                    for(int x=r.Left;x<r.Right;x++)pixels[y*w+x]=color;
+            }
+            void Draw(params Rectangle[] marks)
+            {
+                Paint(new Rectangle(0,0,w,h),0xf9f9f9);
+                Paint(new Rectangle(box.Left,D(7),D(9),D(8)),0x707070);
+                Paint(box,0xededed);
+                foreach(var m in marks)
+                {
+                    Paint(m,0x9ccaff);
+                    for(int x=m.Left+D(3);x<m.Right-D(3);x+=em)
+                        Paint(new Rectangle(x,m.Top+D(4),D(2),D(10)),0x161616);
+                }
+            }
+            const string msg="甲乙丙丁戊己\n庚辛壬癸";
+            const string soft="甲乙丙丁戊己庚辛壬癸";
+            string Read(string s,Rectangle run,int extra=0)
+            {
+                var p=new Point(run.Right+extra,run.Top+run.Height/2);
+                if(!ChatSelection.LocateRows(pixels,w,h,p,scale,out var bounds,out var marks))return "";
+                return ChatSelection.ResolveRows(s,bounds,marks,scale,out _);
+            }
+            var r1=Run(0,3,3);
+            var r2=Run(1,0,2);
+            var r3=Run(1,1,2);
+            Draw();
+            Ok(Read(msg,r1)=="","ignore header without highlight "+scale);
+            Draw(r1);
+            Ok(Read(msg,r1)=="丁戊己","group header "+scale);
+            Ok(Read(msg,r1,D(30))=="丁戊己","short horizontal overshoot "+scale);
+            Ok(Read(msg,r1,D(53))=="","distant pointer "+scale);
+            Draw(r3);
+            Ok(Read(soft,r3)=="辛壬","second visual line "+scale);
+            Draw(r1,r2);
+            Ok(Read(msg,r2)=="丁戊己\n庚辛","preserve explicit newline "+scale);
+            Ok(Read(soft,r2)=="丁戊己庚辛","join soft wrap "+scale);
+            Ok(Read(soft,r1)=="丁戊己庚辛","reverse drag "+scale);
+            Ok(Read("甲乙丙丁戊己庚x壬癸",r1)=="","reject unknown mixed soft wrap "+scale);
+            Draw(r1,r3);
+            Ok(Read(msg,r3)==""&&Read(soft,r3)=="","disjoint rows "+scale);
+            Draw(Run(0,1,2),r2);
+            Ok(Read("甲甲甲甲甲甲\n庚辛壬癸",r2)=="","repeated text is not proof of boundary "+scale);
+            Draw(Run(0,0,1),Run(0,4,2));
+            Ok(Read(msg,r1)=="","two separate runs of the same colour "+scale);
+            Draw(r2);
+            Ok(!ChatSelection.LocateRows(pixels,w,h,new Point(-1,2),scale,out _,out _),"out of item pointer "+scale);
+        }
+    }
     static void Desktop()
     {
         foreach(var s in new[]{"sm20.exe","sm19.exe","SuperMemo.exe","SuperMemo 20.exe","KeePassXC.exe","Bitwarden.exe","1Password.exe","Dashlane.exe","CredentialUIBroker.exe","LogonUI.exe","ProtonPass.exe","拾义.exe"})
@@ -196,7 +324,7 @@ class NativeTests
         Directory.CreateDirectory(temp);
         try
         {
-            Desktop();BubbleSelection();Settings(temp);Database(temp);
+            Desktop();BubbleSelection();WrappedBubbles();VisualChatTests();ChatGestures(temp);Settings(temp);Database(temp);
             Ok(Shortcut.Create(temp)&&File.Exists(Path.Combine(temp,"拾义.lnk")),"opt-in shortcut in isolated folder");
             Ok(!Shortcut.Create(temp),"existing shortcut preserved");
             Console.WriteLine("Native assertions: "+count);

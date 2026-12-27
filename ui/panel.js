@@ -1,4 +1,4 @@
-import {send,settingsFrom,sourceName,PRO,LIMIT,actionMap,baseInfo,requestMessages,limitedContext,trim,titleCut,labelFor,validConfig,cutNear,squash} from './shared.js';
+import {send,settingsFrom,sourceName,PRO,LIMIT,actionMap,baseInfo,requestMessages,needsConfirmation,limitedContext,trim,titleCut,labelFor,validConfig,cutNear,squash} from './shared.js';
 import {settings,readNote,saveNote,children,recentNotes,freshNote} from './data.js';
 import {icon,el,btn,iconButton,theme,copy,putIcons} from './icons.js';
 import {generate,listen,post,start} from './bridge.js';
@@ -9,12 +9,15 @@ import {concepts} from './relation.js';
 const $=id=>document.getElementById(id);
 const scroll=$('scroll'),thread=$('thread'),prompt=$('prompt'),actionbar=$('shortcuts');
 let demo=false,scenario=0,updatingSendMode=false;
-const inferred=new WeakSet();
+// Keep the source of inferred text in memory, out of notes and model messages.
+const inferred=new WeakMap();
+const firstOcr=note=>inferred.get(note)==='ocr'&&!note.turns.length;
 let sendSwitch;
 function placeSendSwitch(){
   if(demo||!node||!s)return;
   const target=pending?$('confirm-actions'):$('controls');
   if(!target)return;
+  if(firstOcr(node)){sendSwitch?.remove();return}
   if(!sendSwitch){
     sendSwitch=btn('',null,changeSendMode,'send-mode');
     sendSwitch.id='direct-send';sendSwitch.setAttribute('role','switch');
@@ -312,6 +315,7 @@ function newAction(action,selected){
   const ctx=selected?{...selected.context,parent:titleCut(node.term,180)}:node.context;
   const actionDef=actionMap(s)[action];if(!actionDef)return;
   const next=freshNote({term,context:limitedContext(ctx,s.context),source:s.saveSource?node.source:{},action,parent:node,definition:actionDef});
+  if(!selected&&inferred.has(node)&&!node.turns.length)inferred.set(next,inferred.get(node));
   appendNode(next);
   beginAction(action);
 }
@@ -382,7 +386,8 @@ function askConfirm(task,msgs){
   const ctx=limitedContext(node.context,s.context);
   const text=[node.term,node.other,ctx.parent,ctx.heading,ctx.before,ctx.paragraph,ctx.after,ctx.manual,task.question].filter(Boolean).join('\n');
   const contents=el('p','',text);contents.style.cssText='max-height:165px;overflow:auto;font-size:13px';
-  if(inferred.has(node)&&!node.turns.length)desc.textContent='已按微信高亮位置定位，请核对选文。语境仅来自同一条消息。';
+  if(firstOcr(node))desc.textContent='Windows 在本机识别了微信高亮文字，未自动附加聊天语境。请核对选文，有误可点「修正选文」。';
+  else if(inferred.has(node)&&!node.turns.length)desc.textContent='已按微信高亮位置定位，请核对选文。语境仅来自同一条消息。';
   box.append(heading,desc,contents,details,line);
   placeSendSwitch();
   scroll.scrollTop=0;
@@ -398,7 +403,7 @@ async function plan(question='',replace=false,retry=false,confirmed=null){
   if(!demo&&!s.hasKey&&!baseInfo(s.base).local){
     showFailure(Error('请先设置模型连接。保存后可回到这里继续。'),task);return;
   }
-  if(!demo&&s.review&&(!confirmed||JSON.stringify(confirmed)!==JSON.stringify(messages))){
+  if(!demo&&needsConfirmation(s.review,firstOcr(node),confirmed,messages)){
     askConfirm(task,messages);return;
   }
   if(question&&!replace){prompt.value='';resizeInput()}
@@ -563,7 +568,7 @@ async function begin(seed,historyId){
   const definition=actionMap(s)[seed.action];
   if(!definition)throw Error('这个动作已经更改，请重新划词。');
   const n=freshNote({...seed,context:limitedContext(seed.context,s.context),source:s.saveSource?seed.source:{},definition});
-  if(seed.inferred)inferred.add(n);
+  if(seed.inferred)inferred.set(n,seed.ocr?'ocr':'uia');
   appendNode(n);
   beginAction(n.action);
 }
