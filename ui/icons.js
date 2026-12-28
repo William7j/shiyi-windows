@@ -32,7 +32,7 @@ const paths={
 export function icon(name,size=17,fill=false){
   return '<svg width="'+size+'" height="'+size+'" aria-hidden="true" viewBox="0 0 24 24" fill="'+(fill?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(name==='more'?4:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+(paths[name]||paths.spark)+'"/></svg>';
 }
-export const logo='<svg class="brand-icon" viewBox="0 0 48 48" aria-hidden="true" width="26" height="26"><rect x="1" y="1" width="46" height="46" rx="13" fill="#087763"/><path d="M9 12c6-1 11 0 15 4v21c-5-4-10-5-15-4Z" fill="#fff"/><path d="M27 18c3-4 8-5 12-5v20c-5 0-9 2-12 4Z" fill="#a1ead2"/><path d="m35 5 1.8 4.2L41 11l-4.2 1.8L35 17l-1.8-4.2L29 11l4.2-1.8Z" fill="#ffe18e"/></svg>';
+export const logo='<svg class="brand-icon" viewBox="0 0 48 48" aria-hidden="true" width="26" height="26"><rect x="1" y="1" width="46" height="46" rx="13" fill="#EA6A18"/><path d="M9 12c6-1 11 0 15 4v21c-5-4-10-5-15-4Z" fill="#fff"/><path d="M27 18c3-4 8-5 12-5v20c-5 0-9 2-12 4Z" fill="#ffdfb7"/><path d="m35 5 1.8 4.2L41 11l-4.2 1.8L35 17l-1.8-4.2L29 11l4.2-1.8Z" fill="#fff4af"/></svg>';
 export function el(tag,cls='',txt=''){
   const item=document.createElement(tag);if(cls)item.className=cls;if(txt)item.textContent=txt;return item;
 }

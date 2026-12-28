@@ -1,5 +1,9 @@
 """Capture product walkthroughs from the built EXE, with a disposable profile and a local model.
 Run after tools/build.ps1 -Draft. The recordings contain only fixture data."""
+import ctypes
+# The -4 DPI context is a pointer-sized constant on x64.
+ctypes.windll.user32.SetProcessDpiAwarenessContext.argtypes=[ctypes.c_void_p]
+ctypes.windll.user32.SetProcessDpiAwarenessContext(-4)
 from live_selections import *
 from PIL import ImageGrab
 from pathlib import Path
@@ -15,7 +19,7 @@ def place(h,w,hgt):
 def shot(name,page,where=None,frame=None,clip=None):
     page.wait_for_timeout(220)
     outfile=OUT/(name+'.png')
-    conf={}
+    conf={'scale':'css'}
     if clip:conf['clip']=clip
     page.screenshot(path=outfile,**conf)
     meta={'kind':'wide' if name.startswith('history') else 'panel'}
@@ -33,18 +37,19 @@ def shot(name,page,where=None,frame=None,clip=None):
 def article(app,page,h):
     focus(h)
     page.evaluate("""() => {
-        document.body.style='font:24px/1.7 "Microsoft YaHei";margin:65px;min-height:130vh';
-        document.body.innerHTML='<div style="width:680px;height:240px;padding:32px;background:white" id="hero"><span style="color:#14705b;font-size:15px;font-weight:bold">统计学笔记　/　变量的关系</span><p style="margin:54px 0 13px" id="selection">协方差为零并不意味着独立。</p><p style="margin:0;color:#5a6b63;font-size:18px">两个量也可能遵循一条曲线，比如 Y = X²。</p></div>';
+        document.body.style='font:24px/1.7 "Microsoft YaHei";margin:65px 132px;min-height:130vh';
+        document.body.innerHTML='<div style="width:680px;height:240px;padding:32px;background:white" id="hero"><span style="color:#a24105;font-size:15px;font-weight:bold">统计学笔记　/　变量的关系</span><p style="margin:72px 0 13px" id="selection">协方差为零并不意味着独立。</p><p style="margin:0;color:#705b4e;font-size:18px">两个量也可能遵循一条曲线，比如 Y = X²。</p></div>';
     }""")
-    page.wait_for_timeout(350)
+    page.wait_for_timeout(1450)
     x,y,a,b=webpt(page)
-    left,top=x-74,y-125
+    left,top=x-114,y-145
     def grab(n,point):
         assert u.GetForegroundWindow()==h
-        assert point_window(left+12,top+10)==h
+        assert all(point_window(left+i,top+j)==h for i in (0,679) for j in (0,239))
         ImageGrab.grab(bbox=(left,top,left+680,top+240)).save(OUT/(n+'.png'))
         scenes[n]={'kind':'article','point':[point[0]-left,point[1]-top]}
     grab('article',(x,y))
+    assert point_window(x,y)==h and point_window(a,b)==h
     u.SetCursorPos(x,y);time.sleep(.1)
     u.mouse_event(2,0,0,0,0)
     try:
@@ -53,11 +58,13 @@ def article(app,page,h):
             u.SetCursorPos(px,y);time.sleep(.12)
             grab('selection'+str(i),(px,y))
     finally:u.mouse_event(4,0,0,0,0)
+    assert page.evaluate("getSelection().toString()")=="协方差", "Selection moved"
     t=bar(app);time.sleep(.46)
-    tx,ty,*_=rect(t)
-    assert left<=tx and top<=ty and ty+42<=top+240,(tx,ty,left,top)
-    grab('bar',(tx+36,ty+20))
-    toolbar_click(t,0)
+    tx,ty,tr,tb=rect(t)
+    assert left<=tx and top<=ty and tr<=left+680 and tb<=top+240,(tx,ty,left,top)
+    assert point_window(tx+round((tr-tx)*.17),ty+round((tb-ty)*.5))==t, "Another toolbar covers the fixture"
+    grab('bar',(tx+round((tr-tx)*.17),ty+round((tb-ty)*.5)))
+    drag(t,tx+round((tr-tx)*.17),ty+round((tb-ty)*.5))
     reader=app.page('panel')
     place(app.handle('阅读'),520,452)
     reader.wait_for_timeout(300)
@@ -101,7 +108,7 @@ def main():
         app.launch('--settings')
         o=app.page('options')
         configure(o,service,name='演示模型')
-        with browser('chrome',pw=app.pw) as (p,h):
+        with browser('chrome',scale=1,pw=app.pw) as (p,h):
             r=article(app,p,h)
             do_send(r,'explain')
             relate=r.locator('[data-action=relate]')
@@ -145,8 +152,8 @@ def main():
             lib.wait_for_timeout(400)
             shot('history-result',lib)
             place(app.handle('阅读记录'),860,690)
-            focus(h);p.evaluate('getSelection().removeAllRanges()')
-            shortcut(h)
+            # The installed app can own Ctrl+Alt+J. Stay in the QA instance.
+            lib.locator('#paste').click()
             lib.locator('#manual-dialog').wait_for()
             box=lib.locator('#manual-dialog').bounding_box()
             shot('paste-blank',lib,lib.locator('#input-term'),'dialog',box)

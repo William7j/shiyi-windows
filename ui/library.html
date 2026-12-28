@@ -15,7 +15,7 @@
 </header>
 <div id="filters">
  <button id="paste" class="btn manual"><span data-ico="plus"></span>粘贴文字解释</button>
- <div id="search-wrap" class="flex"><span data-ico="search"></span><input type="search" id="find" placeholder="搜索选词、回答或来源…" aria-label="搜索阅读记录"></div>
+ <div id="search-wrap" class="flex"><span data-ico="search"></span><input type="search" id="find" placeholder="搜索阅读记录…" aria-label="搜索阅读记录"></div>
  <select id="source" aria-label="按来源应用筛选"><option value="">所有来源应用</option></select>
  <div class="flex sp">
   <div id="views" class="flex"><button id="all" aria-pressed="true">全部</button><button id="stars" aria-pressed="false">收藏</button></div>
@@ -33,9 +33,9 @@
 <section id="right">
  <div id="empty-right">
  <span data-ico="book"></span>
- <h2>阅读记录</h2>
- <p>从左侧打开记录，回顾原文和回答，或继续追问。</p>
-  <div class="flex wrap empty-actions"><button class="btn primary" id="start-paste">粘贴文字解释</button><button class="btn" id="start-guide">查看新手教程</button></div>
+ <h2 id="last-title">继续阅读</h2>
+ <p id="last-description">从左侧选择一条记录，回顾原文或继续追问。</p>
+  <div class="flex wrap empty-actions"><button class="btn primary" id="resume-last">继续阅读</button></div>
   <div class="shortcut-hint" id="status-hint"></div>
  </div>
  <iframe id="detail"  title="查看记录" hidden></iframe>
@@ -54,6 +54,7 @@
   <div class="flex wrap"><button type="button" id="cancel-manual" class="btn">取消</button><button type="submit" id="submit-manual" class="btn primary">开始解释</button></div>
  </form>
 </dialog>
+<dialog id="discard-confirm"><h2>当前内容还没有保存</h2><p>打开其他内容会放弃这次的草稿或未保存回答。</p><div class="flex wrap"><button class="btn primary" id="keep-draft">继续编辑</button><button class="btn danger" id="discard-draft">放弃并切换</button></div></dialog>
 <dialog id="confirm">
  <h2 id="confirm-title">删除记录</h2>
  <p id="confirm-body">删除后无法撤回。</p>

@@ -17,8 +17,8 @@ using Fields=System.Collections.Generic.Dictionary<string,object>;
 
 [assembly:AssemblyTitle("拾义")]
 [assembly:AssemblyProduct("拾义独立版")]
-[assembly:AssemblyVersion("1.1.0.0")]
-[assembly:AssemblyFileVersion("1.1.0.0")]
+[assembly:AssemblyVersion("1.2.0.0")]
+[assembly:AssemblyFileVersion("1.2.0.0")]
 [assembly:AssemblyDescription("Windows 划词阅读、追问与本地回顾")]
 
 namespace Shiyi
@@ -37,6 +37,7 @@ namespace Shiyi
             try
             {
                 Directory.CreateDirectory(data);
+                if(!(args.Length==2&&args[0]=="--verify-update"&&Guid.TryParseExact(args[1],"N",out _))&&Recovery.Pending())return;
                 string identity;
                 using(var sha=SHA256.Create())identity=BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(data.TrimEnd('\\').ToUpperInvariant()))).Replace("-","").Substring(0,20);
                 using(var mutex=new Mutex(true,@"Local\Shiyi.Desktop."+identity,out bool first))
@@ -57,7 +58,7 @@ namespace Shiyi
         }
     }
 
-    sealed class Desktop:ApplicationContext
+    sealed partial class Desktop:ApplicationContext
     {
         readonly string data;
         readonly bool custom;
@@ -71,6 +72,10 @@ namespace Shiyi
         internal readonly Preferences Prefs;
         Task<CoreWebView2Environment> webEnvironment;
         bool quitting;
+        internal bool Quitting=>quitting;
+        internal bool Exiting {get;private set;}
+        Workspace workspace;
+        internal Workspace Main=>workspace==null||workspace.IsDisposed?(workspace=new Workspace(this)):workspace;
         long revision;
         const string RunKey=@"Software\Microsoft\Windows\CurrentVersion\Run";
         const string StartupName="Shiyi.Desktop";
@@ -90,19 +95,24 @@ namespace Shiyi
             input.Pause+=ToggleApp;
             input.Options+=()=>Open("options");
             input.Warning+=Notify;
+            InitUpdates();
             menu=new ContextMenuStrip{ShowImageMargin=false,Font=new Font("Microsoft YaHei UI",9.5f)};
             BuildMenu();
             menu.Opening+=(s,e)=>{BuildMenu();e.Cancel=false;};
-            tray=new NotifyIcon{Text="拾义",Icon=Logo,ContextMenuStrip=menu,Visible=true};
+            tray=new NotifyIcon{Text=TrayLabel,Icon=Logo,ContextMenuStrip=menu,Visible=true};
             tray.MouseDoubleClick+=(s,e)=>{if(e.Button==MouseButtons.Left)Open("library");};
             tray.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)menu.Show(Cursor.Position);};
             wake=ThreadPool.RegisterWaitForSingleObject(show,(_,timed)=>Later(()=>Open(Prefs.Values.Flag("welcomed")?"library":"guide")),null,-1,false);
             SystemEvents.DisplaySettingsChanged+=ScreensChanged;
             SystemEvents.SessionSwitch+=Session;
             Application.ThreadException+=ThreadError;
+            health=args.Length==2&&args[0]=="--verify-update"?args[1]:"";
+            validating=Guid.TryParseExact(health,"N",out _);
             Later(()=>
             {
-                if(args.Contains("--paste"))Paste("");
+                if(validating)Open("library");
+                else if(args.Contains("--updated-failed"))Open("options","updates");
+                else if(args.Contains("--paste"))Paste("");
                 else if(args.Contains("--settings"))Open("options");
                 else if(args.Contains("--history"))Open("library");
                 else if(args.Contains("--guide"))Open("guide");
@@ -129,7 +139,8 @@ namespace Shiyi
         void ScreensChanged(object sender,EventArgs e)=>Later(()=>
         {
             input.Dismiss();
-            foreach(var w in windows)if(w.WindowState==FormWindowState.Normal)
+            if(workspace!=null&&workspace.WindowState==FormWindowState.Normal)workspace.Bounds=Placement.Fit(workspace.Bounds,Screen.FromRectangle(workspace.Bounds).WorkingArea);
+            foreach(var w in windows)if(w.Page=="panel"&&w.WindowState==FormWindowState.Normal)
                 w.Bounds=Placement.Fit(w.Bounds,Screen.FromRectangle(w.Bounds).WorkingArea);
         });
         internal Task<CoreWebView2Environment> Environment()
@@ -169,7 +180,8 @@ namespace Shiyi
             Add("离线练习",()=>Open("practice"));
             Add("设置",()=>Open("options"));
             menu.Items.Add(new ToolStripSeparator());
-            Add("退出拾义",ExitThread);
+            AddUpdateItems((label,action)=>Add(label,action));
+            Add("退出拾义",()=>RequestExit(false));
         }
         void ToggleApp(string app)
         {
@@ -179,6 +191,7 @@ namespace Shiyi
         }
         ReaderWindow Open(string page,string section="",object seed=null,Selection selection=null)
         {
+            if(Exiting)return null;
             input.Dismiss();
             var window=windows.LastOrDefault(w=>w.Page==page&&!w.IsDisposed);
             if(page=="panel")window=null;
@@ -193,7 +206,7 @@ namespace Shiyi
         }
         void Read(Selection hit,string action)
         {
-            if(!hit.Source.Active)return;
+            if(Exiting||!hit.Source.Active)return;
             foreach(var w in windows.Where(w=>w.Page=="panel"&&!w.Pinned&&!w.Generating).ToArray())
             {
                 w.Signal("replace");
@@ -217,7 +230,9 @@ namespace Shiyi
         }
         void Changed(bool reviewOnly=false)
         {
-            revision++;input.Dismiss();tray.Text=Prefs.Paused?"拾义 · 划词已暂停":"拾义";
+            revision++;
+            if(workspace!=null&&workspace.IsHandleCreated)Win.Style(workspace.Handle,Prefs.Dark,false);
+            input.Dismiss();tray.Text=TrayLabel;
             foreach(var w in windows.ToArray())w.RefreshTheme();
             Broadcast("prefs",new {reviewOnly});
         }
@@ -232,6 +247,7 @@ namespace Shiyi
             if(custom)throw new UserNotice("独立测试目录不更改系统的开机启动设置。");
             using(var key=Registry.CurrentUser.CreateSubKey(RunKey))
             {
+                if(enable&&key.GetValue(StartupName)!=null&&!StartupEnabled())throw new UserNotice("另一份拾义已设置为开机启动，请先在那里关闭。");
                 if(enable)key.SetValue(StartupName,"\""+Application.ExecutablePath+"\" --background",RegistryValueKind.String);
                 else if(StartupEnabled())key.DeleteValue(StartupName,false);
             }
@@ -243,7 +259,7 @@ namespace Shiyi
         Fields Settings()
         {
             var state=Prefs.Snapshot();
-            state["version"]="1.1.0";state["hotkeyError"]=input.Conflict;state["revision"]=revision;
+            state["version"]=ReleaseInfo.VersionText;state["update"]=updates.Snapshot();state["hotkeyError"]=input.Conflict;state["revision"]=revision;
             state["startup"]=StartupEnabled();
             state["recentApp"]=input.Recent?.App??"";
             state["profile"]=data;
@@ -251,7 +267,7 @@ namespace Shiyi
         }
         Fields Change(Fields fields)
         {
-            string oldKey=Prefs.Hotkey;
+            string oldKey=Prefs.Hotkey,priorContext=Prefs.Context;
             bool newHotkey=fields.ContainsKey("hotkey")&&(oldKey!=fields.Str("hotkey")||input.Conflict!="");
             bool wasStartup=StartupEnabled(),changeStartup=fields.ContainsKey("startup")&&wasStartup!=fields.Flag("startup");
             if(newHotkey)input.ChangeHotkey(fields.Str("hotkey"));
@@ -266,7 +282,7 @@ namespace Shiyi
                 if(changeStartup&&!custom)Startup(wasStartup);
                 throw;
             }
-            Changed(fields.Count==1&&fields.ContainsKey("review"));return Settings();
+            Changed(priorContext==Prefs.Context&&fields.Keys.All(k=>k=="review"||k=="size"||k=="theme"||k=="mode"||k=="context"));return Settings();
         }
         internal object Dispatch(ReaderWindow w,string op,Fields data)
         {
@@ -276,13 +292,17 @@ namespace Shiyi
                     object seed=w.Seed;w.Seed=null;
                     return new{settings=Settings(),seed};
                 case "settings":return Settings();
+                case "activeView" when custom:return new{visible=w.Visible,focus=w.ContainsFocus,current=workspace?.ActivePage==w};
+                case "loaded":Loaded(w);return Settings();
+                case "updates" when w.Page=="options":return UpdateAction(data);
+                case "openUpdate":Later(()=>Open("options","updates"));return true;
                 case "setDirect" when w.Page=="library"||w.Page=="panel":
                     if(!(data.Value("enabled") is bool enabled))throw new UserNotice("请确认发送方式。");
                     return Change(new Fields{["review"]=!enabled});
                 case "options":case "history":case "guide":case "practice":
                     string page=op=="history"?"library":op;
                     string section=data.Str("section");
-                    if(!new[]{"model","privacy","reading","instructions","windows"}.Contains(section))section="";
+                    if(!new[]{"model","privacy","reading","instructions","windows","updates"}.Contains(section))section="";
                     Later(()=>Open(page,section));return true;
                 case "paste":Later(()=>Paste(""));return true;
                 case "patch":
@@ -325,7 +345,7 @@ namespace Shiyi
             using(var dlg=new SaveFileDialog{Title="导出阅读记录",Filter="Markdown 文件|*.md",AddExtension=true,
                 DefaultExt="md",FileName="拾义-"+DateTime.Now.ToString("yyyy-MM-dd")+".md",OverwritePrompt=true,RestoreDirectory=true})
             {
-                if(dlg.ShowDialog(w)!=DialogResult.OK)return 0;
+                if(dlg.ShowDialog(workspace)!=DialogResult.OK)return 0;
                 if(!dlg.FileName.EndsWith(".md",StringComparison.OrdinalIgnoreCase))throw new UserNotice("请使用 .md 文件名。");
                 return library.Export(filter,dlg.FileName);
             }
@@ -334,11 +354,13 @@ namespace Shiyi
         {
             if(quitting)return;
             quitting=true;
+            SystemEvents.PowerModeChanged-=ResumeUpdates;
             SystemEvents.DisplaySettingsChanged-=ScreensChanged;SystemEvents.SessionSwitch-=Session;
             Application.ThreadException-=ThreadError;
             wake.Unregister(null);
-            tray.Visible=false;
-            foreach(var window in windows.ToArray())window.Close();
+            tray.Visible=false;updates.Dispose();
+            foreach(var window in windows.ToArray()){window.CancelAll();window.Dispose();}
+            workspace?.Dispose();
             input.Dispose();menu.Dispose();tray.Dispose();library.Dispose();Logo.Dispose();
             base.ExitThreadCore();
         }

@@ -24,6 +24,19 @@ namespace Shiyi
         internal bool Pinned {get;private set;}
         internal bool Generating=>requests.Count>0;
         bool ready,docked,mini;
+        internal bool Exporting { get; private set; }
+        internal void FocusView()=>web.Focus();
+        internal async Task<string> Inspect()
+        {
+            if(!ready || Generating || Exporting)return "busy";
+            try
+            {
+                var task=web.CoreWebView2.ExecuteScriptAsync("window.shiyiPending ? window.shiyiPending() : 'busy'");
+                if(await Task.WhenAny(task,Task.Delay(2500))!=task)return "busy";
+                return Json.Read<string>(await task)??"busy";
+            }
+            catch{return "busy";}
+        }
         Rectangle regular,dragFrom,expanded;
         double dragScale;
         string path;
@@ -35,7 +48,7 @@ namespace Shiyi
             StartPosition=FormStartPosition.Manual;
             bool panel=page=="panel";
             Text="拾义 · "+(panel?"阅读":page=="library"?"阅读记录":page=="options"?"设置":page=="guide"?"新手教程":"离线练习");
-            BackColor=owner.Prefs.Dark?Color.FromArgb(27,32,30):Color.FromArgb(246,248,246);
+            BackColor=owner.Prefs.Dark?Color.FromArgb(36,33,31):Color.FromArgb(250,248,245);
             var center=selection?.Anchor.Location??Cursor.Position;
             var work=Screen.FromPoint(center).WorkingArea;
             double scale=Win.Scale(center);
@@ -108,7 +121,7 @@ namespace Shiyi
                 core.NavigationCompleted+=(s,e)=>
                 {
                     if(IsDisposed)return;
-                    if(e.IsSuccess)web.Focus();
+                    if(e.IsSuccess){if(Visible)web.Focus();}
                     else if(e.WebErrorStatus!=CoreWebView2WebErrorStatus.OperationCanceled)app.Notify("阅读界面未能载入，请检查程序旁的 ui 目录。");
                 };
                 core.WebMessageReceived+=Message;
@@ -122,6 +135,7 @@ namespace Shiyi
         }
         internal void BringUp()
         {
+            if(Page!="panel"){app.Main.SelectPage(this);return;}
             if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
             if(!Visible)Show();
             Activate();Win.SetForegroundWindow(Handle);
@@ -168,9 +182,10 @@ namespace Shiyi
                     if(Page=="panel")ControlPanel(payload);
                     return;
                 }
-                if(kind=="close"){SafePost(Close);return;}
+                if(kind=="close"){if(Page=="panel")SafePost(Close);return;}
                 if(id.Length==0||id.Length>80)return;
                 if(kind=="ready")ready=true;
+                if(app.Exiting && kind!="settings" && kind!="ready" && kind!="save" && kind!="loaded")throw new UserNotice("正在检查退出条件，请稍后再试。");
                 object value;
                 if(kind=="generate"||kind=="testConnection")
                 {
@@ -197,8 +212,9 @@ namespace Shiyi
                 else if(kind=="export")
                 {
                     // File dialogs must be opened after the WebView event has returned.
-                    await Task.Yield();if(IsDisposed)return;
-                    value=app.Export(this,payload);
+                    Exporting=true;
+                    try{await Task.Yield();if(IsDisposed)return;value=app.Export(this,payload);}
+                    finally{Exporting=false;}
                 }
                 else value=app.Dispatch(this,kind,payload);
                 Post(new{kind="reply",id,ok=true,value});

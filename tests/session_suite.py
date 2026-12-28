@@ -5,7 +5,11 @@ from playwright.sync_api import expect
 import sqlite3
 
 SECRET='fictional-loopback-key-4815'
-def goto(o,section):o.locator('[data-page='+section+']').click()
+def goto(o,section):
+    if o.evaluate("document.body.dataset.active==='false'"):
+        o.evaluate("shiyiHost.invoke('options')")
+        wait(lambda:o.evaluate("document.body.dataset.active==='true'"))
+    o.locator('[data-page='+section+']').click()
 def frontend(app):
     o=app.page('options')
     goto(o,'model')
@@ -27,12 +31,16 @@ def context(o,level):
 def notes(app):
     with sqlite3.connect(str(app.profile/'reading.sqlite3')) as db:
         return [json.loads(row[0]) for row in db.execute('select body from notes order by updated desc')]
-def paste(lib,text,action='explain',extra=''):
+def paste(lib,text,action='explain',extra='',*,discard_partial=False):
     lib.locator('#paste').click()
     lib.locator('#input-term').fill(text)
     lib.locator('#input-context').fill(extra)
     lib.locator('#input-action').select_option(action)
     lib.locator('#submit-manual').click()
+    if discard_partial:
+        expect(lib.locator('#discard-confirm')).to_be_visible()
+        expect(lib.frame_locator('#detail').locator('[title=复制已收到的部分]')).to_be_visible()
+        lib.locator('#discard-draft').click()
     p=lib.frame_locator('#detail')
     expect(p.locator('#term')).to_have_text(text)
     return p
@@ -209,14 +217,14 @@ def test_errors(app,service):
     ok('stop, partial copy button, stream closed, retry only one saved record')
     for mode,needle in [('401','API Key'),('429','频繁'),('307','跳转'),('broken','中断'),('aborted','提前中断')]:
         service.mode=mode
-        p=paste(lib,'失败场景'+mode)
+        p=paste(lib,'失败场景'+mode,discard_partial=mode=='aborted')
         wire(p,service)
         expect(p.locator('#status')).to_contain_text(needle)
         assert 'error-should-not-leak' not in p.locator('body').inner_text()
         assert len(notes(app))==1
     assert len(service.calls)==7
     ok('401, 429, no redirect, incomplete or server-aborted stream fails closed')
-    service.mode='json';p=paste(lib,'整包测试')
+    service.mode='json';p=paste(lib,'整包测试',discard_partial=True)
     wire(p,service);answered(p);expect(p.locator('.answer')).to_have_text('整包回答')
     service.mode='math';p=paste(lib,'数学公式')
     wire(p,service);answered(p)

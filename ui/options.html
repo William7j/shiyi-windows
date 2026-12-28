@@ -12,6 +12,7 @@
   <button data-page="windows"><span data-ico="keyboard"></span>桌面与应用</button>
   <button data-page="instructions" class="pro"><span data-ico="spark"></span>动作与提示词</button>
   <button data-page="privacy"><span data-ico="shield"></span>隐私与数据</button>
+  <button data-page="updates" id="updates-tab"><span data-ico="download"></span>关于与更新</button>
  </nav>
  <div class="secondary">
   <button id="guide"><span data-ico="route"></span>新手教程</button>
@@ -158,6 +159,25 @@
   <p>设置和阅读记录保存在当前 Windows 用户目录。记录为本机明文数据库，请保护好数据文件。移走程序不会删除记录。</p>
   <p id="data-path" class="mono"></p><button id="folder" class="flat">打开数据目录</button>
  </div>
+</section>
+<section data-view="updates" hidden>
+ <h1>关于与更新</h1>
+ <p class="lead">管理 Windows 客户端版本和更新提醒。</p>
+ <div class="card about-app">
+  <div class="flex"><span data-ico="logo"></span><div><h2>拾义</h2><p id="app-version"></p></div></div>
+  <div class="update-summary" aria-live="polite"><h3 id="update-title">检查更新</h3>
+   <p id="update-notes"></p><progress id="download-progress" hidden></progress>
+   <p id="update-size"></p><p id="update-feedback" role="status"></p>
+   <div class="flex wrap"><button class="btn primary" id="download-update" hidden>立即更新</button>
+   <button class="btn primary" id="restart-update" hidden>重启并更新</button>
+   <button class="btn" id="later-update" hidden>稍后</button>
+   <button class="btn" id="cancel-update" hidden>取消</button><button class="btn primary" id="check-update">检查更新</button></div>
+   <small id="last-check"></small>
+  </div>
+ </div>
+ <div class="card"><div class="switch-item first"><div><label for="auto-update">自动检查更新</label>
+ <p>每天最多自动检查一次。仅在拾义内部提醒，你确认后才会下载。</p></div><input type="checkbox" id="auto-update" class="toggle"></div>
+ <p class="fine" style="margin-top:15px">版本信息来自 GitHub 正式发布页。检查更新不发送选文、阅读记录或模型密钥。</p></div>
 </section>
 </main>
 </div>

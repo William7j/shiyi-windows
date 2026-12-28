@@ -44,7 +44,11 @@ class App:
                         p.on('pageerror',lambda e:self.errors.append('page '+str(e)))
                         p.on('console',lambda m:self.errors.append(str(m.location)+": "+m.text) if m.type=='error' and 'favicon' not in m.text else None)
                         self.pages.add(p)
-                    if not p.is_closed() and p.url.startswith('https://shiyi.local/'+name+'.html') and p!=new:return p
+                    if p.is_closed() or not p.url.startswith('https://shiyi.local/'+name+'.html') or p==new:continue
+                    if name=='panel':return p
+                    label={'options':'设置','library':'阅读记录','guide':'新手教程','practice':'离线练习'}[name]
+                    hosts=[h for h in windows(process=self.p.pid) if title(h) in ['拾义 · '+t for t in ('设置','阅读记录','新手教程','离线练习')]]
+                    if len(hosts)==1 and title(hosts[0])=='拾义 · '+label and p.locator('.workspace-tab[aria-current=page][data-route='+name+']').count():return p
             self.pages={p for p in self.pages if not p.is_closed()}
             if self.b.is_connected() and self.b.contexts:
                 try:self.b.contexts[0].cookies('https://shiyi.local/')

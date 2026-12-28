@@ -52,7 +52,7 @@ def test(app):
     expect(f.locator('.answer')).to_contain_text('初始条件')
     f.locator('#trail .back').click()
     expect(f.locator('#term')).to_have_text('回归')
-    p.locator('#guide').click();g=app.page('guide',new=page)
+    p.locator('#guide').click();g=app.page('guide');assert g==page
     expect(g.locator('#choices')).to_be_hidden()
     g.locator('#skip').click()
     lib=app.page('library')

@@ -1,3 +1,4 @@
+import {mountWorkspace} from './workspace.js';
 import {listen,start} from './bridge.js';
 import {send,PRO} from './shared.js';
 import {theme,putIcons} from './icons.js';
@@ -31,3 +32,4 @@ window.addEventListener('message',e=>{
   if(e.source===frame.contentWindow&&e.origin===location.origin&&e.data?.type==='jy:close'){frame.hidden=true;frame.src='about:blank'}
 });
 set(0);show();
+mountWorkspace('practice');

@@ -46,7 +46,7 @@ class TrayTest
                     name.Contains("Show hidden icons")||id.Contains("Chevron");
                     if(shell&&!candidate)continue;
                     if(!shell && !name.Contains("拾义")&&!name.Contains("暂停")&&!name.Contains("恢复")&&!name.Contains("粘贴文字")&&
-                       !name.Contains("离线练习")&&!name.Contains("阅读记录")&&!name.Contains("新手教程")&&name!="设置")continue;
+                       !name.Contains("更新")&&!name.Contains("有新版")&&!name.Contains("离线练习")&&!name.Contains("阅读记录")&&!name.Contains("新手教程")&&name!="设置")continue;
                     Console.WriteLine(Json.Encode(new{window=h.ToInt64(),label=name,automationId=id,x=(rect.left+rect.right)/2,y=(rect.top+rect.bottom)/2}));
                 }
             }

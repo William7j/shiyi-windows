@@ -2,18 +2,20 @@
 
 选中一段文字，点「解释」看它在原文中的意思。回答里遇到新词，可以继续划选，读完再沿顶部路径返回。收藏的解释和追问保存在本机。
 
-**[下载 Windows x64 便携版](https://github.com/William7j/shiyi-windows/releases/download/v1.1.0/shiyi-windows-1.1.0-x64.zip)**　·　[下载离线 GIF 教程](https://github.com/William7j/shiyi-windows/releases/download/v1.1.0/shiyi-guide-zh-CN.html)　·　[版本与校验值](https://github.com/William7j/shiyi-windows/releases/latest)　·　[Apache-2.0](LICENSE)
+**[获取 Windows x64 正式版](https://github.com/William7j/shiyi-windows/releases/latest)**　·　[1.2.0 使用与升级说明](docs/发布说明-1.2.0.md)　·　[Apache-2.0](LICENSE)
 
 ![划选协方差，检查相邻段落，切换直接发送并查看解释](ui/guide/01-explain.gif)
 
 ## 开始使用
 
-1. 完整解压 Windows x64 便携包，双击 **拾义.exe**。首启有六段可暂停和拖动的 GIF 教程。选「试试离线练习」即可体验，无需密钥。
+1. 优先运行 Windows x64 安装包，从开始菜单打开 **拾义**。也可以完整解压便携包，双击 **拾义.exe**。首启有六段可暂停和拖动的 GIF 教程。选「试试离线练习」即可体验，无需密钥。
 2. 在「设置 → 模型连接」选择 DeepSeek、兼容 Chat Completions 的接口或本机模型。保存设置不会调用模型。模型服务商可能按使用量计费。
 3. 在网页、笔记或支持取词的编辑区划选文字，松开鼠标即可看到工具条。也可以按 **Ctrl + Alt + J**。取不到选文时可以手动粘贴。
 4. 点击「解释」，默认尽量带上所在段落和前后各一段。核对预览后发送。打开 **以后直接发送** 后，从下一次点击学习动作或提交问题起跳过确认。可在回答上方关闭「直接发送」。单纯划词不会请求模型。
 
-实测 Windows 11 x64。需要 [.NET Framework 4.8](https://dotnet.microsoft.com/zh-cn/download/dotnet-framework/net48) 和 [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)。运行时无需安装浏览器扩展、SuperMemo、Python、Node.js 或本地网页服务器。便携版未做代码签名。
+实测 Windows 11 x64。需要 [.NET Framework 4.8](https://dotnet.microsoft.com/zh-cn/download/dotnet-framework/net48) 和 [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)。运行时无需安装浏览器扩展、SuperMemo、Python、Node.js 或本地网页服务器。安装程序和应用程序尚无 Windows Authenticode 签名。
+
+**检查更新**　从 1.2.0 起，打开「设置 → 关于与更新」或托盘菜单可手动检查。自动检查默认开启，成功后 24 小时内不重复，检查会请求 GitHub 正式版信息。只在拾义内提醒，选择「立即更新」才下载对应的包。签名与文件摘要校验通过后，由你选择重启时机。关闭自动检查仍可手动检查。
 
 **取词与隐私**　常规取词使用 Windows 无障碍接口，不模拟复制或自动查看剪贴板。在微信里，拾义优先比对当前消息的文字和高亮位置，自动语境仅限同一条消息。无法定位时，尝试用 Windows 在本机识别鼠标附近的单行高亮文字。识别结果不自动附加聊天语境，首次发送前须核对。程序不保存或上传画面。可在「桌面与应用」关闭微信聊天气泡取词。可识别的密码框、密码管理器和 SuperMemo 默认跳过。
 
@@ -40,8 +42,10 @@ node tools/handbook.mjs "$env:TEMP\Shiyi-UIA-QA\app\ui" "build/拾义新手教�
 不带 Destination 时生成 `build\app`，请连同其子目录一起使用。若 Windows 无障碍接口返回 E_ACCESSDENIED，可将完整程序复制到当前账户的文档或临时目录再试。推荐用下列命令打包到用户文档目录，并从该目录启动。脚本为本次生成新目录，已有版本请指定另一个空目录。
 
 ```powershell
-.\tools\release.ps1 -OutputRoot "$env:USERPROFILE\Documents\Shiyi-build"
+.\tools\release.ps1 -Unsigned -OutputRoot "$env:USERPROFILE\Documents\Shiyi-build\local"
 ```
+
+打包还需要 NSIS。可设置 SHIYI_NSIS 指向 makensis.exe，并将事先验证的摘要写入 SHIYI_NSIS_SHA256。默认使用固定摘要的本机 NSIS 3.0.4.1 缓存。上例供本地构建使用，不生成签名更新清单。正式构建与隔离升级演练见[发布与验证](docs/发布与验证.md)。
 
 可以带 `--guide`、`--practice`、`--settings`、`--history`、`--paste` 或 `--background` 启动。相同数据目录只运行一个实例，再次启动会唤回主界面。默认数据位于 `%LOCALAPPDATA%\Shiyi\Desktop`。开发时仅给测试子进程传入 `SHIYI_PROFILE` 可使用临时数据，不要把这个变量写入用户或系统环境。
 

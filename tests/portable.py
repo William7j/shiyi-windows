@@ -15,8 +15,8 @@ with App() as app:
     time.sleep(1.6);focus(guide);snap(guide,'portable-welcome')
     assert not (app.profile/'preferences.json').exists()
     x,y,r,b=rect(guide)
-    assert u.GetDpiForWindow(guide)==96,'physical QA layout expects the 100% test monitor'
-    drag(guide,x+104,b-53)
+    scale=u.GetDpiForWindow(guide)/96
+    drag(guide,x+round(104*scale),b-round(53*scale))
     practice=app.handle('离线练习')
     time.sleep(1.0);focus(practice);snap(practice,'portable-practice')
     assert json.loads((app.profile/'preferences.json').read_text(encoding='utf8'))['prefs']['welcomed']

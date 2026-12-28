@@ -317,6 +317,32 @@ class NativeTests
         B.Identity=A.Identity;B.Text="量";Ok(!A.Same(B),"reject changed text");
         B.Text=A.Text;B.Context["paragraph"]="new";Ok(!A.Same(B),"reject changed context");
     }
+    static void UpdateTests()
+    {
+        const string tag="https://github.com/William7j/shiyi-windows/releases/tag/v1.2.1";
+        Ok(Updates.StableTag(new Uri(tag))=="v1.2.1","official release tag");
+        foreach(string url in new[]{tag.Replace("github.com","example.com"),tag.Replace("William7j","Other"),
+            tag.Replace("https","http"),tag+"-rc",tag+"?query",tag+"#fragment",tag+"/extra"})
+        {
+            bool denied=false;
+            try{Updates.StableTag(new Uri(url));}catch(InvalidDataException){denied=true;}
+            Ok(denied,"invalid release redirect rejected");
+        }
+        const long now=1800000000000L,day=86400000;
+        Ok(Updates.ShouldCheck(now,0,0,true,false),"first automatic check");
+        Ok(Updates.ShouldCheck(now,now-day,0,true,false),"daily interval reached");
+        Ok(!Updates.ShouldCheck(now,now-day+1,0,true,false),"no repeated check in 24h");
+        Ok(!Updates.ShouldCheck(now,0,0,false,false),"disabled");
+        Ok(!Updates.ShouldCheck(now,0,0,true,true),"deduplicate concurrent checks");
+        Ok(!Updates.ShouldCheck(now,0,now+1000,true,false),"respect rate limit");
+        Ok(ReleaseInfo.ParseVersion("1.1.10")>ReleaseInfo.ParseVersion("1.1.9"),"numeric version order");
+        foreach(string bad in new[]{"1.2","01.1.0","1.3.0-beta","abc","99999.1.1"})
+        {
+            bool rejected=false;
+            try{ReleaseInfo.ParseVersion(bad);}catch(InvalidDataException){rejected=true;}
+            Ok(rejected,"reject version "+bad);
+        }
+    }
     [STAThread]static void Main()
     {
         Console.OutputEncoding=new UTF8Encoding(false);
@@ -324,7 +350,7 @@ class NativeTests
         Directory.CreateDirectory(temp);
         try
         {
-            Desktop();BubbleSelection();WrappedBubbles();VisualChatTests();ChatGestures(temp);Settings(temp);Database(temp);
+            UpdateTests();Desktop();BubbleSelection();WrappedBubbles();VisualChatTests();ChatGestures(temp);Settings(temp);Database(temp);
             Ok(Shortcut.Create(temp)&&File.Exists(Path.Combine(temp,"拾义.lnk")),"opt-in shortcut in isolated folder");
             Ok(!Shortcut.Create(temp),"existing shortcut preserved");
             Console.WriteLine("Native assertions: "+count);

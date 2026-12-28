@@ -28,7 +28,7 @@ select{cursor:pointer}
 #reveal{position:absolute;right:6px;top:6px}
 .switch-item{display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--softline);padding-top:15px;margin-top:17px}
 .switch-item p{font-weight:400;margin-top:3px}
-.toggle{appearance:none;flex:none;display:block;margin:0;width:39px;height:23px;border-radius:30px;min-height:0;padding:2px;background:light-dark(#c6cfc9,#4a5650);border-color:transparent;cursor:pointer;position:relative;transition:background .18s}
+.toggle{appearance:none;flex:none;display:block;margin:0;width:39px;height:23px;border-radius:30px;min-height:0;padding:2px;background:light-dark(#d5cec8,#5e534c);border-color:transparent;cursor:pointer;position:relative;transition:background .18s}
 .toggle:checked{background:var(--tap)}
 .toggle:after{content:"";position:absolute;top:2px;left:2px;background:white;box-shadow:0 1px 3px #0002;border-radius:100%;height:17px;width:17px;transition:transform .15s ease}
 .toggle:checked:after{transform:translateX(16px)}
@@ -53,7 +53,7 @@ kbd{white-space:nowrap;font:12px/1.75 Consolas,sans-serif;border-radius:7px;bord
 #action-name:disabled{opacity:.8;color:var(--dim);background:var(--ground)}
 .info p{font-size:13px;line-height:1.8;margin-top:12px;color:var(--dim)}
 dialog{width:min(395px,calc(100% - 28px));border-radius:18px;background:var(--paper);color:var(--ink);padding:23px;border:1px solid var(--outline)}
-dialog::backdrop{background:#152b2250}dialog p{font-size:13px;color:var(--dim);margin:13px 0 18px}
+dialog::backdrop{background:#25190e50}dialog p{font-size:13px;color:var(--dim);margin:13px 0 18px}
 dialog div{justify-content:flex-end}
 @media(max-width:790px){.app{padding:24px 17px;display:block}.brand{margin:0 0 16px}aside{position:static;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:22px}aside nav,aside .secondary{flex-direction:row;flex-wrap:wrap;gap:4px}aside nav{order:3;width:100%}aside button{width:auto;font-size:13px;gap:6px;padding:8px}aside .secondary{margin:0 0 14px;padding:0;border:none}.private{display:none}.card{padding:21px 17px}h1{font-size:22px}.lead{margin-bottom:18px}#providers button{padding:8px 3px;font-size:12px}#forget{margin-left:0}}
 @media(max-width:420px){.app{padding-inline:11px}aside nav button span{display:none}.brand{margin-bottom:6px}.secondary button{font-size:12px;padding:5px}aside .secondary{margin-bottom:6px}#version{display:none}.brand .brand-icon{width:27px;height:27px}.brand h2{font-size:18px}.switch-item{gap:12px}kbd{white-space:normal}.card{padding:18px 14px}}
@@ -67,3 +67,27 @@ dialog div{justify-content:flex-end}
 #data-path{overflow-wrap:anywhere}
 #apps-card .tags{margin:2px 0}
 @media(max-width:790px){aside .secondary{flex-wrap:wrap}}
+
+
+.view-options .app{max-width:1100px;grid-template-columns:190px minmax(0,1fr);padding:32px 32px 50px;gap:42px}
+.view-options aside{top:calc(var(--bar) + 26px)}
+.view-options .brand,.view-options .secondary{display:none}
+.view-options nav{gap:5px}
+.view-options .card{border-radius:15px;box-shadow:none;padding:22px 24px}
+.view-options .update-summary{display:grid;gap:8px}
+.view-options .update-summary p:empty{display:none}
+.view-options .update-summary .flex{margin:10px 0 4px}
+.view-options .lead{margin-bottom:19px}
+.view-options h1{font-size:23px}
+.view-options aside button{border-radius:10px;font-size:14px;padding:10px 12px}
+.view-options #updates-tab.has-update:after{margin-left:auto}
+.about-app .brand-icon{width:44px;height:44px}
+.about-app>.flex{gap:14px}
+#app-version,.update-summary p,#last-check{font-size:13px;color:var(--dim);line-height:1.7;overflow-wrap:anywhere}
+.update-summary{border-top:1px solid var(--softline);margin-top:20px;padding-top:20px}
+.update-summary p:not(:empty){margin-top:7px;white-space:pre-wrap}
+.update-summary .flex{margin:16px 0 9px}
+#update-feedback{color:var(--danger)}
+#download-progress{display:block;width:100%;height:9px;accent-color:var(--tap);margin:16px 0}
+@media(max-width:790px){.view-options .app{padding:16px}.view-options aside{margin-bottom:17px}.view-options nav{display:flex;gap:4px;flex-direction:row;flex-wrap:wrap}.view-options aside button{font-size:13px;padding:7px 9px}.view-options .card{padding:16px}.view-options h1{font-size:20px}}
+@media(max-width:530px){.view-options aside nav button span{display:none}.view-options aside nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.view-options aside button{width:100%;justify-content:center;padding-inline:2px}.view-options .app{padding:12px}}

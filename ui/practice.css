@@ -18,3 +18,9 @@ h1{font-family:var(--serif);font-size:30px;font-weight:600;margin:12px 0 22px;te
 @media(max-width:790px){body{padding:19px 14px}header{margin-bottom:10px}main{display:block}article{padding:10px 0}h1{font-size:23px}.samples{margin-bottom:14px}.hint{margin:10px 0 0;padding:10px 0 3px}#stage{height:580px;min-height:0}}
 
 @media(max-width:480px){header.flex{flex-wrap:wrap}}
+
+
+body.workspace{padding:0;max-width:none}.view-practice header{display:none}
+.view-practice main{max-width:1140px;margin:0 auto;padding:clamp(16px,3vw,38px)}
+.view-practice #stage{border-radius:15px;box-shadow:0 4px 22px var(--shadow)}
+@media(max-width:790px){.view-practice #stage{margin-top:15px}}

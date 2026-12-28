@@ -128,7 +128,7 @@ namespace Shiyi
             {
                 var old=Region;Region=new Region(outline);old?.Dispose();
             }
-            BackColor=dark?Color.FromArgb(35,42,39):Color.White;
+            BackColor=dark?Color.FromArgb(46,40,36):Color.White;
             Invalidate();
         }
         string At(Point p)=>items.FirstOrDefault(b=>b.Box.Contains(p))?.Id??"";
@@ -157,14 +157,14 @@ namespace Shiyi
         {
             var g=e.Graphics;
             g.SmoothingMode=SmoothingMode.AntiAlias;
-            Color accent=dark?Color.FromArgb(138,230,199):Color.FromArgb(7,108,85);
-            Color ink=dark?Color.FromArgb(231,240,235):Color.FromArgb(39,53,48);
-            Color line=dark?Color.FromArgb(68,88,78):Color.FromArgb(209,225,217);
+            Color accent=dark?Color.FromArgb(255,184,129):Color.FromArgb(160,67,11);
+            Color ink=dark?Color.FromArgb(248,241,235):Color.FromArgb(56,51,46);
+            Color line=dark?Color.FromArgb(82,70,60):Color.FromArgb(232,222,211);
             using(var border=new Pen(line,1.25f))
             using(var outline=Round(new Rectangle(0,0,Width-1,Height-1),Sc(13)))
             using(var font=new Font("Microsoft YaHei UI",Sc(13),FontStyle.Regular,GraphicsUnit.Pixel))
             using(var bold=new Font("Microsoft YaHei UI",Sc(13),FontStyle.Bold,GraphicsUnit.Pixel))
-            using(var wash=new SolidBrush(dark?Color.FromArgb(46,76,62):Color.FromArgb(232,245,238)))
+            using(var wash=new SolidBrush(dark?Color.FromArgb(80,48,32):Color.FromArgb(255,236,219)))
             {
                 g.DrawPath(border,outline);
                 if(open){int y=barY>0?barY:Sc(42);g.DrawLine(border,Sc(8),y,Width-Sc(8),y);}

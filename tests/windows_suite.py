@@ -9,7 +9,7 @@ def activate_settings(app):
     h=app.handle('设置');focus(h)
     x,y,*_=rect(h)
     # Bring input focus back to WebView after using a native, nonactivating toolbar.
-    drag(h,x+22,y+183)
+    drag(h,x+round(22*u.GetDpiForWindow(h)/96),y+round(183*u.GetDpiForWindow(h)/96))
 def setmode(o,value):
     goto(o,'reading');o.locator('#mode').select_option(value)
     o.locator('#save-reading').click();saved(o,'mode',value)

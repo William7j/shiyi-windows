@@ -1,4 +1,5 @@
-import {start,send,listen,closeWindow} from './bridge.js';
+import {mountWorkspace} from './workspace.js';
+import {start,send,listen} from './bridge.js';
 import {settings,patchPrefs} from './data.js';
 import {settingsFrom} from './shared.js';
 import {theme,putIcons,icon,el,btn} from './icons.js';
@@ -54,7 +55,7 @@ async function load(){
   pause();decoder?.close();decoder=null;frames=position=0;durations=[];
   $('loading').textContent='正在打开本地演示…';$('loading').hidden=false;
   $('fallback').hidden=true;screen.hidden=false;
-  ctx.fillStyle='#eaf1ed';ctx.fillRect(0,0,screen.width,screen.height);
+  ctx.fillStyle='#f8efe6';ctx.fillRect(0,0,screen.width,screen.height);
   screen.setAttribute('aria-label',steps[index][0]+'，'+description());
   if(!window.ImageDecoder){fallback();return}
   try{
@@ -102,7 +103,7 @@ async function leave(page){
   try{
     changing=true;await saveChoices(true);pause();
     await send(page,page==='options'?{section:'model'}:{});
-    closeWindow();
+    $('choices').hidden=true;$('skip').innerHTML='返回阅读记录'+icon('next');
   }catch(e){error(e)}finally{changing=false}
 }
 async function boot(){
@@ -138,7 +139,9 @@ async function boot(){
     if(e.key==='ArrowRight'&&index<steps.length-1)choose(index+1);
     if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}
   });
+  listen('active',visible=>{if(!visible)pause()});
   listen('prefs',async()=>{const current=await settings();theme(current)});
+  if(!standalone)mountWorkspace('guide',()=>'',leave);
   choose(0);
 }
 let resume=false;

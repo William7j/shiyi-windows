@@ -8,6 +8,14 @@ import {concepts} from './relation.js';
 
 const $=id=>document.getElementById(id);
 const scroll=$('scroll'),thread=$('thread'),prompt=$('prompt'),actionbar=$('shortcuts');
+import {updateLabel} from './workspace.js';
+function updateBadge(state){
+  const b=$('panel-update');
+  const text=updateLabel(state);b.hidden=!text||embedded||demo;
+  b.textContent=text;b.setAttribute('aria-label',text||'更新');
+}
+$('panel-update').onclick=()=>send('openUpdate');
+listen('update',updateBadge);
 let demo=false,scenario=0,updatingSendMode=false;
 // Keep the source of inferred text in memory, out of notes and model messages.
 const inferred=new WeakMap();
@@ -168,16 +176,16 @@ function renderContext(){
   const toggle=btn(scope,'down',()=>{
     box.hidden=!box.hidden;toggle.setAttribute('aria-expanded',String(!box.hidden))
   },'flat');
-  toggle.setAttribute('aria-expanded',String(!box.hidden));controls.append(toggle);
+  toggle.title='查看或补充语境、预览请求';toggle.setAttribute('aria-expanded',String(!box.hidden));controls.append(toggle);
   if(!demo){
     const add=btn(c.manual?'编辑补充':'补充语境','plus',()=>{
       if(busy||recording)return;
       $('supplement').value=node.context?.manual||'';
       $('context-dialog').showModal();$('supplement').focus();
     },'flat');
-    add.id='add-context';controls.append(add);
+    add.id='add-context';(pending||!node.turns.length?controls:box).append(add);
   }
-  const pre=btn('请求预览','eye',()=>showMessages(),'flat');pre.title='查看再次请求时发送的内容';if(!demo)controls.append(pre);
+  const pre=btn('请求预览','eye',()=>showMessages(),'flat');pre.title='查看再次请求时发送的内容';if(!demo)(pending||!node.turns.length?controls:box).append(pre);
   if(inferred.has(node)&&!node.turns.length){
     const edit=btn('修正选文',null,()=>{
       if(busy||recording)return;
@@ -246,37 +254,26 @@ function renderTurns(){
   }
 }
 function renderActions(){
-  actionbar.replaceChildren();
-  const items=PRO?Object.values(actionMap(s)).filter(a=>a.id!=='follow'&&a.id!==node.action):[];
-  const order=['explain','example','deeper','relate','before','translate'];
-  items.sort((a,b)=>(order.includes(a.id)?order.indexOf(a.id):6)-(order.includes(b.id)?order.indexOf(b.id):6));
-  for(const action of items){
-    const b=btn(action.name,action.icon,()=>newAction(action.id),'btn sm');b.title=action.hint;b.dataset.action=action.id;actionbar.append(b);
+  const menu=$('action-menu'),more=$('more-actions');
+  actionbar.replaceChildren();menu.replaceChildren();hideMenu();
+  const map=actionMap(s),quick=['example','deeper','relate'];
+  const add=(parent,item)=>{
+    const b=btn(item.name,item.icon,()=>{
+      hideMenu();
+      if(item.id===node.action){scroll.scrollTop=0;return}
+      newAction(item.id)
+    },parent===menu?'flat menu-item':'btn sm');
+    b.dataset.action=item.id;b.title=item.hint;
+    if(item.id===node.action)b.setAttribute('aria-current','true');
+    parent.append(b);
+  };
+  if(PRO){
+    quick.forEach(id=>add(actionbar,map[id]));
+    for(const item of Object.values(map))if(!quick.includes(item.id)&&item.id!=='follow'&&item.id!==node.action)add(menu,item);
   }
-  actionbar.hidden=!items.length;
-  $('more-actions').hidden=true;
-  $('action-menu').hidden=true;
-  requestAnimationFrame(arrangeTools);
+  actionbar.hidden=!PRO;more.hidden=!menu.childElementCount;
 }
-function arrangeTools(){
-  if(!PRO||mini||actionbar.hidden||!actionbar.clientWidth)return;
-  const more=$('more-actions'),menu=$('action-menu');
-  more.hidden=true;
-  for(const el of actionbar.children)el.hidden=false;
-  menu.replaceChildren();menu.hidden=true;more.setAttribute('aria-expanded','false');
-  if(actionbar.scrollWidth<=actionbar.clientWidth)return;
-  more.hidden=false;
-  const list=Array.from(actionbar.children);
-  for(const a of list.reverse()){
-    if(actionbar.scrollWidth<=actionbar.clientWidth)break;
-    const item=actionMap(s)[a.dataset.action];
-    if(!item)continue;
-    a.hidden=true;
-    const b=btn(item.name,item.icon,()=>{hideMenu();newAction(item.id)},'flat menu-item');
-    b.dataset.action=item.id;b.disabled=busy||recording;
-    menu.prepend(b);
-  }
-}
+function arrangeTools(){hideMenu()}
 function hideMenu(){
   $('action-menu').hidden=true;$('more-actions').setAttribute('aria-expanded','false');
 }
@@ -285,10 +282,15 @@ $('more-actions').onclick=()=>{
   $('more-actions').setAttribute('aria-expanded',String(!menu.hidden));
 };
 window.addEventListener('resize',arrangeTools);
+$('action-menu').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();hideMenu();$('more-actions').focus()}});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#action-menu,#more-actions'))hideMenu()});
 function syncControls(){
   const submit=$('send');
   const occupied=busy||!!pending||chooser;
+  $('reading').classList.toggle('checking',!!pending||chooser);
+  $('reading').classList.toggle('streaming-now',busy);
+  $('bottom').hidden=!!pending||chooser;
+
   const asking=node?.action==='direct'&&!node.turns.length;
   if($('add-context'))$('add-context').disabled=busy||recording;
   if($('edit-term'))$('edit-term').disabled=busy||recording;
@@ -371,10 +373,11 @@ function showMessages(){
 function cancelPreview(){
   const task=pending;endPreview();
   if(task?.question&&!task.replace){prompt.value=task.question;resizeInput()}
-  syncControls();offerStart();
+  renderContext();syncControls();offerStart();
 }
 function askConfirm(task,msgs){
   pending=task;syncControls();
+  renderContext();
   const box=$('preview');box.hidden=false;box.replaceChildren();
   const heading=el('div','kicker','即将发给 '+baseInfo(s.base).root+' · '+s.model);
   const desc=el('p','',node.action==='direct'&&!node.turns.length?'将发送下方的选文、手动补充或允许的语境以及你的问题。':task.question?'包含当前选区、允许的语境、最近几轮对话和这次追问。':(node.other?'将使用两个选定的概念和允许的语境。':'仅发送下方的选区、语境和任务提示。'));
@@ -541,7 +544,7 @@ listen('prefs',async change=>{
   const updated=await settings();
   if(updated.revision<s.revision)return;
   if(change?.reviewOnly){
-    s=updated;placeSendSwitch();
+    s=updated;theme(s);placeSendSwitch();
     return;
   }
   const reset=!!pending;
@@ -552,6 +555,7 @@ listen('prefs',async change=>{
 });
 async function begin(seed,historyId){
   putIcons();s=await settings();if(demo)s={...s,review:false,context:'near',saveHistory:false,custom:[],promptOverrides:{}};theme(s);
+  updateBadge(s.update);
   $('init').hidden=true;$('reading').hidden=false;ready=true;
   if(historyId){
     let n=await readNote(historyId);
@@ -634,5 +638,12 @@ async function initialise(){
   if(!seed?.term)throw Error('请重新划词。');
   return begin(seed);
 }
+window.shiyiPending=()=>{
+  if(busy||recording||updatingSendMode)return 'busy';
+  if(demo)return '';
+  return pending||prompt.value.trim()||dirtyState||thread.querySelector('[title=复制已收到的部分]')||$('related').querySelector('input')?.value.trim()||document.querySelector('dialog[open]')||
+    path.some((p,i)=>i!==index&&(p.draft||p.warning||(!p.note.rev&&p.note.turns.length)))||
+    (!node?.rev&&node?.turns?.length)?'draft':'';
+};
 initialise().catch(initError);
 window.addEventListener('pagehide',()=>abort?.abort());

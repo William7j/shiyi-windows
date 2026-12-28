@@ -1,11 +1,13 @@
+import {mountWorkspace} from './workspace.js';
 import {PRO,actions,actionMap,BASE,MODEL,baseInfo,validConfig,trim,uid,send} from './shared.js';
 import {settings,saveConnection,patchPrefs} from './data.js';
 import {icon,putIcons,theme,btn} from './icons.js';
 import {generate,listen,start} from './bridge.js';
 const $=id=>document.getElementById(id);
+let readingDirty=false,privacyDirty=false,saving=false;
 let state,provider='deepseek',keySaved=false,alertTimer,promptId='explain',edited=false,formDirty=false,appsDirty=false,desktopDirty=false;
 const toPage=key=>{
-  if(!['model','reading','windows','privacy',...(PRO?['instructions']:[])].includes(key))key='model';
+  if(!['model','reading','windows','privacy','updates',...(PRO?['instructions']:[])].includes(key))key='model';
   for(const n of document.querySelectorAll('[data-page]')){
     if(n.dataset.page===key)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
   }
@@ -91,8 +93,8 @@ function sizePreview(){
   theme({size,theme:$('theme').value});
 }
 async function snapshot(fields,msg){
-  try{state=await patchPrefs(fields);notify(msg);return true}
-  catch(e){notify(e.message||'保存失败');return false}
+  try{saving=true;state=await patchPrefs(fields);notify(msg);return true}
+  catch(e){notify(e.message||'保存失败');return false}finally{saving=false}
 }
 async function selectAction(id,force=false){
   if(!PRO)return;
@@ -194,12 +196,14 @@ async function boot(){
   };
   $('forget').onclick=async()=>{
     if(!await confirmDialog('移除模型密钥？','会清除拾义独立版保存的密钥。历史记录和其他配置不受影响。','移除密钥'))return;
-    try{await send('forget');state=await settings();keySaved=false;$('remember').checked=false;$('key').value='';$('forget').hidden=true;dest();info('已移除密钥。')}
+    try{await send('forget');state=await settings();keySaved=false;formDirty=false;$('remember').checked=false;$('key').value='';$('forget').hidden=true;dest();info('已移除密钥。')}
     catch(e){info(e.message,'error')}
   };
   $('size').oninput=$('theme').onchange=sizePreview;
-  $('save-reading').onclick=()=>snapshot({size:+$('size').value,theme:$('theme').value,mode:$('mode').value,context:$('context').value},'已保存阅读偏好');
-  $('save-privacy').onclick=()=>snapshot({review:$('review').checked,saveHistory:$('saveHistory').checked,saveSource:$('saveSource').checked},'已保存隐私设置');
+  document.querySelector('[data-view=reading]').oninput=()=>readingDirty=true;
+  document.querySelector('[data-view=privacy]').oninput=()=>privacyDirty=true;
+  $('save-reading').onclick=async()=>{if(await snapshot({size:+$('size').value,theme:$('theme').value,mode:$('mode').value,context:$('context').value},'已保存阅读偏好'))readingDirty=false};
+  $('save-privacy').onclick=async()=>{if(await snapshot({review:$('review').checked,saveHistory:$('saveHistory').checked,saveSource:$('saveSource').checked},'已保存隐私设置'))privacyDirty=false};
   $('key-enabled').onchange=()=>$('key-picker').hidden=!$('key-enabled').checked;
   $('default-key').onclick=()=>{$('key-char').value='J';$('modifiers').value='Ctrl+Alt';desktopDirty=true};
   $('desktop-card').oninput=()=>desktopDirty=true;
@@ -239,9 +243,10 @@ async function boot(){
   };
   selectAction('explain',true);toPage(location.hash.slice(1));
   listen('section',toPage);
+  mountWorkspace('options',()=>connecting||saving?'busy':edited||formDirty||appsDirty||desktopDirty||readingDirty||privacyDirty?'draft':'');
   listen('prefs',async()=>{
     const next=await settings();
-    if(state.review!==next.review){state.review=next.review;$('review').checked=state.review}
+    if(!privacyDirty&&state.review!==next.review){state.review=next.review;$('review').checked=state.review}
     if(!appsDirty){state.chatBubbles=next.chatBubbles;state.autoEditors=next.autoEditors;state.pausedApps=next.pausedApps;state.extensionApps=next.extensionApps;state.editorApps=next.editorApps;fillApps()}
     if(!desktopDirty){state.paused=next.paused;state.hotkey=next.hotkey;state.hotkeyError=next.hotkeyError;state.startup=next.startup;fillDesktop()}
   });
